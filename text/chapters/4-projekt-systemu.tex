@@ -1,6 +1,151 @@
 % !TEX root = ../main.tex
-\chapter{Projekt systemu}
+\chapter{Projekt i implementacja systemu}
+
+Rozdział przedstawi budowę systemu, w którym lokalnie uruchomione modele LLM rozwiązują zadania z matematyki (odpowiedź otwarta) i medycyny (pytania zamknięte z odpowiedziami A--D). Najpierw zostanie omówiony podział systemu na warstwy, następnie wariant z jednym modelem, który służy jako punkt odniesienia, a na końcu wariant z dwoma modelami wymieniającymi się rozwiązaniami w kolejnych rundach debaty.
+
+\section{Podział systemu}
+
+System składa się z trzech warstw:
+
+\begin{itemize}
+    \item interfejsu graficznego, który przyjmuje pytanie i ustawienia od użytkownika
+    oraz na bieżąco pokazuje przebieg obliczeń i ostateczną odpowiedź,
+    \item warstwy logicznej, która realizuje protokół rozwiązywania zadania (pojedyncze wywołanie modelu lub debatę), buduje prompty i ocenia, czy odpowiedzi modeli są zgodne,
+    \item klienta Ollamy, który wysyła zapytania do modeli i odbiera ich odpowiedzi.
+\end{itemize}
+
+Warstwa logiczna nie zależy od interfejsu graficznego. Informuje o postępie przez wywołania zwrotne, więc ten sam kod uruchamia zarówno aplikacja okienkowa, jak i skrypty eksperymentów bez GUI. Dzięki temu interfejs można zmienić bez ingerencji w protokół, a protokół przetestować bez interfejsu.
+
+Taka implementacja pozwala na łatwe testowanie i rozwijanie poszczególnych warstw systemu niezależnie od siebie.
+
+\subsection{Schemat systemu}
+
+Rysunek~\ref{wyk:schemat_systemu} przedstawia ogólną strukturę systemu i kierunek przepływu
+danych między warstwami.
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/schemat-systemu.png}
+\caption{Schemat systemu przetwarzania danych opartego na modelach LLM}
+\label{wyk:schemat_systemu}
+\end{wykres}
+
+Użytkownik wpisuje pytanie w interfejsie graficznym i wybiera ustawienia. Interfejs uruchamia obliczenia w osobnym wątku, dzięki czemu okno pozostaje responsywne. Wątek wywołuje warstwę logiczną, która zarządza sesją: buduje zapytania do modelu i analizuje jego odpowiedzi. Zapytania wysyła moduł komunikacji z Ollamą, należący do warstwy logicznej. Łączy się on z lokalnie uruchomionym serwerem Ollama przez interfejs HTTP, a serwer przekazuje zapytania do modelu. Warstwa logiczna przekazuje informacje o postępie w postaci zdarzeń. Trafiają one do kolejki, którą interfejs cyklicznie odczytuje i na tej podstawie aktualizuje widok przebiegu oraz pole z ostateczną odpowiedzią.
+
+\section{Interfejs graficzny}
+
+Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w skład standardowej dystrybucji Pythona. Okno aplikacji składa się z pięciu części ułożonych od góry do dołu. W panelu ustawień użytkownik wybiera tryb pracy (jeden model lub debata dwóch modeli), dziedzinę zadania (matematyka albo pytania medyczne z odpowiedziami A--D), modele oraz maksymalną liczbę rund debaty. Może też włączyć tryb rozumowania modelu (\textit{thinking}). Pytanie wpisuje się w osobnym polu i wysyła przyciskiem lub skrótem Ctrl+Enter. Poniżej znajduje się podgląd przebiegu, w którym każdy model ma swój kolor. Widać tam odpowiedź modelu w danej rundzie, jego krótkie uzasadnienie oraz czas odpowiedzi, a przy włączonym trybie rozumowania także tok myślenia modelu. Informacja o osiągniętym konsensusie lub jego braku pojawia się wprost w tym podglądzie. Ostateczna odpowiedź wyświetla się w osobnym polu na dole okna, razem z całkowitym czasem i liczbą rund. Pasek stanu pokazuje bieżącą czynność wraz z upływającym czasem.
+
+Obliczenia trwają od kilkunastu sekund do kilku minut, dlatego uruchamia je osobny wątek. Wątek nie wywołuje funkcji Tkinter. Zamiast tego umieszcza zdarzenia w kolejce, a interfejs odczytuje ją co 100~ms i na tej podstawie dopisuje wpisy do podglądu przebiegu. Dzięki temu okno pozostaje responsywne, a ponowne wysłanie pytania w trakcie obliczeń jest blokowane. Przed pierwszym zapytaniem aplikacja sprawdza, czy wybrane modele są dostępne w Ollamie, i w razie potrzeby pobiera je. Brak działającego serwera Ollama skutkuje komunikatem o błędzie w podglądzie i na pasku stanu. Zamknięcie okna zatrzymuje wszystkie użyte modele, co zwalnia pamięć operacyjną.
+
+% \begin{wykres}[H]
+% \centering
+% \includegraphics[width=\textwidth]{figures/gui.png}
+% \caption{Okno interfejsu graficznego podczas debaty dwóch modeli}
+% \label{wyk:gui}
+% \end{wykres}
 
 \section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM}
+
+Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowiedź jako wynik. To najprostsza wersja systemu i punkt odniesienia dla wariantu z debatą.
+
+\subsection{Komunikacja z Ollamą}
+
+Za komunikację z modelem odpowiada klasa \texttt{Agent}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Rysunek~\ref{wyk:kod_agent} przedstawia kod tej klasy.
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/kod-agent.png}
+\caption{Klasa \texttt{Agent} odpowiedzialna za komunikację z Ollamą}
+\label{wyk:kod_agent}
+\end{wykres}
+
+Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tab.~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. Ziarno jest opcjonalne i służy do powtarzalnego generowania. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
+
+\input{tabels/parametry-zapytania}
+
+Metoda zwraca nie tylko treść odpowiedzi, lecz także tok myślenia (jeśli model go wygenerował), liczbę tokenów promptu i odpowiedzi oraz czasy ładowania i generowania.
+
+\subsection{Prompt i format odpowiedzi}
+
+Prompt systemowy składa się z roli, reguł i opisu formatu odpowiedzi (rys.~\ref{wyk:kod_prompt_solo}). Pytanie trafia do modelu jako wiadomość użytkownika, bez żadnych dodatków. Fragment \texttt{\{answer\_format\}} jest podstawiany zależnie od dziedziny zadania. Podwójne nawiasy klamrowe wokół schematu JSON wynikają z formatowania napisu w Pythonie, a do modelu trafiają pojedyncze. Ostatnia linia, \texttt{/no\_think}, wyłącza tryb rozumowania w modelach, które go obsługują. Gdy użytkownik włączy tryb rozumowania, funkcja wywołująca model usuwa ją z promptu (rys.~\ref{wyk:kod_run_turn}).
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/kod-prompt-solo.png}
+\caption{Prompt systemowy dla pojedynczego modelu}
+\label{wyk:kod_prompt_solo}
+\end{wykres}
+
+Model odpowiada obiektem JSON z dwoma polami. Pole \texttt{thought} zawiera krótkie uzasadnienie, a \texttt{final\_answer} pojedynczą odpowiedź. Schemat tego obiektu trafia do Ollamy w parametrze \texttt{format}, więc serwer wymusza strukturę już w trakcie generowania. Opis w prompcie powtarza tę regułę dla samego modelu. Format pola \texttt{final\_answer} zależy od dziedziny:
+
+\begin{itemize}
+    \item matematyka: jedno dokładne wyrażenie zapisane w ASCII (np. \texttt{2/3},
+    \texttt{sqrt(2)}, \texttt{pi}), bez zaokrągleń, chyba że zadanie wymaga przybliżenia,
+    \item medycyna: pojedyncza litera wybranej opcji (A--D), bez dodatkowego tekstu.
+\end{itemize}
+
+Jeśli model nie potrafi wskazać odpowiedzi, wpisuje w to pole wartość \texttt{\#no\_solution}. Rysunek~\ref{wyk:odpowiedz_modelu} pokazuje przykładową odpowiedź na zadanie z przeliczeniem punktu $(0, 3)$ ze współrzędnych prostokątnych na biegunowe.
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/kod-odpowiedz.png}
+\caption{Przykładowa odpowiedź modelu w formacie JSON (uzasadnienie skrócone)}
+\label{wyk:odpowiedz_modelu}
+\end{wykres}
+
+\subsection{Przetwarzanie odpowiedzi modelu}
+
+Odpowiedź modelu nie zawsze ma postać, jakiej oczekuje system. Przetwarzanie sprowadza ją do jednej wartości tekstowej albo do braku odpowiedzi. Obsługiwane są następujące przypadki brzegowe:
+
+\begin{itemize}
+    \item błąd zapytania (brak połączenia z Ollamą, przekroczony limit czasu, błąd HTTP):
+    wywołanie kończy się brakiem wyniku, a interfejs oznacza je jako nieudane
+    (rys.~\ref{wyk:kod_run_turn}),
+    \item odpowiedź ucięta przez limit tokenów: obiekt JSON jest niepełny, parsowanie się
+    nie udaje i wynikiem jest brak odpowiedzi,
+    \item odpowiedź otoczona dodatkami (blok rozumowania w znacznikach \texttt{think},
+    ogrodzenie kodu, tekst przed obiektem lub po nim): dodatki są usuwane, a z reszty
+    wycinany jest obiekt JSON (rys.~\ref{wyk:kod_parsowanie}),
+    \item brak pola \texttt{final\_answer}: traktowany jak brak odpowiedzi,
+    \item wartość \texttt{\#no\_solution}: model świadomie rezygnuje, a wartość jest
+    przekazywana dalej bez zmian.
+\end{itemize}
+
+Porównywanie i normalizację odpowiedzi opisuje sekcja o debacie.
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/kod-parsowanie.png}
+\caption{Wyodrębnianie i parsowanie odpowiedzi modelu}
+\label{wyk:kod_parsowanie}
+\end{wykres}
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/kod-run-turn.png}
+\caption{Funkcja wykonująca jedno wywołanie modelu wraz z obsługą błędu zapytania}
+\label{wyk:kod_run_turn}
+\end{wykres}
+
+\subsection{Przebieg obsługi pytania}
+
+Obsługą pytania kieruje funkcja \texttt{run\_solo}. Przyjmuje pytanie, dziedzinę i nazwę modelu, a opcjonalnie także ziarno, obserwatora zdarzeń oraz flagę trybu rozumowania. Buduje prompt z szablonu dla wybranej dziedziny, wykonuje dokładnie jedno wywołanie modelu z temperaturą 0,1 i zwraca słownik z odpowiedzią, liczbą wywołań, surową odpowiedzią modelu oraz czasem obliczeń. W trakcie pracy wysyła zdarzenia do obserwatora: \texttt{agent\_start} przed wywołaniem, \texttt{agent\_done} po nim (z odpowiedzią, uzasadnieniem, tokiem myślenia i czasem) oraz \texttt{final} z wynikiem. Zdarzenia odbiera interfejs graficzny. Rysunek~\ref{wyk:sekwencja_solo} przedstawia kolejność wywołań między warstwami. W tym wariancie nie ma pojęcia zgody między modelami: wynikiem jest odpowiedź jedynego modelu.
+
+\begin{wykres}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/sekwencja-solo.png}
+\caption{Diagram sekwencji obsługi pytania w wariancie jednomodelowym}
+\label{wyk:sekwencja_solo}
+\end{wykres}
+
+Rysunek~\ref{wyk:gui_solo} pokazuje okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym: odpowiedź modelu z uzasadnieniem i czasem w podglądzie przebiegu oraz ostateczny wynik w polu na dole okna.
+
+% \begin{wykres}[H]
+% \centering
+% \includegraphics[width=\textwidth]{figures/gui-solo.png}
+% \caption{Okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym}
+% \label{wyk:gui_solo}
+% \end{wykres}
 
 \section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM}

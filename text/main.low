@@ -1,3 +1,10 @@
-\contentsline {wykres}{\numberline {5.1}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Skład wyników w poszczególnych konfiguracjach: odsetek zadań poprawnych, błędnych, abstain i null ($n = 250$ zadań na zbiór)}}{28}{wykres.5.1}%
-\contentsline {wykres}{\numberline {5.2}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Dokładność a liczba tokenów na zadanie w poszczególnych konfiguracjach}}{30}{wykres.5.2}%
-\contentsline {wykres}{\numberline {5.3}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Dokładność a średni czas rozwiązania zadania w poszczególnych konfiguracjach}}{31}{wykres.5.3}%
+\contentsline {wykres}{\numberline {4.1}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Schemat systemu przetwarzania danych opartego na modelach LLM}}{24}{wykres.4.1}%
+\contentsline {wykres}{\numberline {4.2}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Klasa \texttt {Agent} odpowiedzialna za komunikację z Ollamą}}{26}{wykres.4.2}%
+\contentsline {wykres}{\numberline {4.3}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Prompt systemowy dla pojedynczego modelu}}{27}{wykres.4.3}%
+\contentsline {wykres}{\numberline {4.4}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Przykładowa odpowiedź modelu w formacie JSON (uzasadnienie skrócone)}}{28}{wykres.4.4}%
+\contentsline {wykres}{\numberline {4.5}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Wyodrębnianie i parsowanie odpowiedzi modelu}}{28}{wykres.4.5}%
+\contentsline {wykres}{\numberline {4.6}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Funkcja wykonująca jedno wywołanie modelu wraz z obsługą błędu zapytania}}{29}{wykres.4.6}%
+\contentsline {wykres}{\numberline {4.7}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Diagram sekwencji obsługi pytania w wariancie jednomodelowym}}{30}{wykres.4.7}%
+\contentsline {wykres}{\numberline {5.1}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Skład wyników w poszczególnych konfiguracjach: odsetek zadań poprawnych, błędnych, abstain i null ($n = 250$ zadań na zbiór)}}{34}{wykres.5.1}%
+\contentsline {wykres}{\numberline {5.2}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Dokładność a liczba tokenów na zadanie w poszczególnych konfiguracjach}}{36}{wykres.5.2}%
+\contentsline {wykres}{\numberline {5.3}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Dokładność a średni czas rozwiązania zadania w poszczególnych konfiguracjach}}{37}{wykres.5.3}%
