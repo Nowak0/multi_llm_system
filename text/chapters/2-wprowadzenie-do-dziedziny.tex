@@ -101,6 +101,7 @@ Najprostszym mechanizmem jest głosowanie większościowe. Kilka modeli albo kil
 Drugi mechanizm rozdziela role. Jeden model generuje rozwiązanie, a drugi je sprawdza: ocenia poprawność, wskazuje błędy i ewentualnie proponuje poprawkę. W ten sposób autor odpowiedzi przestaje być jej jedynym recenzentem. Ma to znaczenie, bo w badaniach modele proszone o poprawienie własnego rozumowania bez zewnętrznej informacji zwrotnej zwykle nie poprawiały wyniku, a niekiedy go pogarszały \cite{llm_cannot_self_correct}. Słabością tego schematu jest asymetria. Weryfikator też może się mylić, a jego ocena nie podlega kontroli, więc błędna krytyka może zepsuć poprawną odpowiedź.
 
 \subsection{Debata}
+\label{sec:debata_teoria}
 
 Debata usuwa tę asymetrię. W jej podstawowym schemacie kilka modeli najpierw rozwiązuje zadanie niezależnie, a następnie w kolejnych rundach otrzymuje odpowiedzi pozostałych uczestników i aktualizuje własną \cite{multiagent_debate}. Każdy model jest więc jednocześnie autorem i recenzentem: broni swojego rozwiązania albo zmienia je pod wpływem argumentów pozostałych. Debata kończy się po ustalonej liczbie rund lub wcześniej, gdy odpowiedzi staną się zgodne. W badaniach schemat ten poprawił wyniki w zadaniach arytmetycznych i matematycznych oraz ograniczył halucynacje w pytaniach o fakty.
 

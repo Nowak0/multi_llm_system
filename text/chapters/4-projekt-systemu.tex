@@ -20,15 +20,15 @@ Taka implementacja pozwala na łatwe testowanie i rozwijanie poszczególnych war
 
 \subsection{Schemat systemu}
 
-Rysunek~\ref{wyk:schemat_systemu} przedstawia ogólną strukturę systemu i kierunek przepływu
+Rysunek~\ref{rys:schemat_systemu} przedstawia ogólną strukturę systemu i kierunek przepływu
 danych między warstwami.
 
-\begin{wykres}[H]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/schemat-systemu.png}
+\includegraphics[width=\textwidth]{drawings/schemat-systemu.png}
 \caption{Schemat systemu przetwarzania danych opartego na modelach LLM}
-\label{wyk:schemat_systemu}
-\end{wykres}
+\label{rys:schemat_systemu}
+\end{figure}
 
 Użytkownik wpisuje pytanie w interfejsie graficznym i wybiera ustawienia. Interfejs uruchamia obliczenia w osobnym wątku, dzięki czemu okno pozostaje responsywne. Wątek wywołuje warstwę logiczną, która zarządza sesją: buduje zapytania do modelu i analizuje jego odpowiedzi. Zapytania wysyła moduł komunikacji z Ollamą, należący do warstwy logicznej. Łączy się on z lokalnie uruchomionym serwerem Ollama przez interfejs HTTP, a serwer przekazuje zapytania do modelu. Warstwa logiczna przekazuje informacje o postępie w postaci zdarzeń. Trafiają one do kolejki, którą interfejs cyklicznie odczytuje i na tej podstawie aktualizuje widok przebiegu oraz pole z ostateczną odpowiedzią.
 
@@ -38,29 +38,22 @@ Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w
 
 Obliczenia trwają od kilkunastu sekund do kilku minut, dlatego uruchamia je osobny wątek. Wątek nie wywołuje funkcji Tkinter. Zamiast tego umieszcza zdarzenia w kolejce, a interfejs odczytuje ją co 100~ms i na tej podstawie dopisuje wpisy do podglądu przebiegu. Dzięki temu okno pozostaje responsywne, a ponowne wysłanie pytania w trakcie obliczeń jest blokowane. Przed pierwszym zapytaniem aplikacja sprawdza, czy wybrane modele są dostępne w Ollamie, i w razie potrzeby pobiera je. Brak działającego serwera Ollama skutkuje komunikatem o błędzie w podglądzie i na pasku stanu. Zamknięcie okna zatrzymuje wszystkie użyte modele, co zwalnia pamięć operacyjną.
 
-% \begin{wykres}[H]
-% \centering
-% \includegraphics[width=\textwidth]{figures/gui.png}
-% \caption{Okno interfejsu graficznego podczas debaty dwóch modeli}
-% \label{wyk:gui}
-% \end{wykres}
-
 \section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM}
 
 Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowiedź jako wynik. To najprostsza wersja systemu i punkt odniesienia dla wariantu z debatą.
 
 \subsection{Komunikacja z Ollamą}
 
-Za komunikację z modelem odpowiada klasa \texttt{Agent}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Rysunek~\ref{wyk:kod_agent} przedstawia kod tej klasy.
+Za komunikację z modelem odpowiada klasa \texttt{Agent}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Listing~\ref{lst:kod_agent} przedstawia kod tej klasy.
 
-\begin{wykres}[H]
+\begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/kod-agent.png}
+\includegraphics[width=\textwidth]{listings/kod-agent.png}
 \caption{Klasa \texttt{Agent} odpowiedzialna za komunikację z Ollamą}
-\label{wyk:kod_agent}
-\end{wykres}
+\label{lst:kod_agent}
+\end{listing}
 
-Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tab.~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. Ziarno jest opcjonalne i służy do powtarzalnego generowania. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
+Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tabela~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. Ziarno jest opcjonalne i służy do powtarzalnego generowania. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
 
 \input{tabels/parametry-zapytania}
 
@@ -68,14 +61,14 @@ Metoda zwraca nie tylko treść odpowiedzi, lecz także tok myślenia (jeśli mo
 
 \subsection{Prompt i format odpowiedzi}
 
-Prompt systemowy składa się z roli, reguł i opisu formatu odpowiedzi (rys.~\ref{wyk:kod_prompt_solo}). Pytanie trafia do modelu jako wiadomość użytkownika, bez żadnych dodatków. Fragment \texttt{\{answer\_format\}} jest podstawiany zależnie od dziedziny zadania. Podwójne nawiasy klamrowe wokół schematu JSON wynikają z formatowania napisu w Pythonie, a do modelu trafiają pojedyncze. Ostatnia linia, \texttt{/no\_think}, wyłącza tryb rozumowania w modelach, które go obsługują. Gdy użytkownik włączy tryb rozumowania, funkcja wywołująca model usuwa ją z promptu (rys.~\ref{wyk:kod_run_turn}).
+Prompt systemowy składa się z roli, reguł i opisu formatu odpowiedzi (listing~\ref{lst:kod_prompt_solo}). Pytanie trafia do modelu jako wiadomość użytkownika, bez żadnych dodatków. Fragment \texttt{\{answer\_format\}} jest podstawiany zależnie od dziedziny zadania. Podwójne nawiasy klamrowe wokół schematu JSON wynikają z formatowania napisu w Pythonie, a do modelu trafiają pojedyncze. Ostatnia linia, \texttt{/no\_think}, wyłącza tryb rozumowania w modelach, które go obsługują. Gdy użytkownik włączy tryb rozumowania, funkcja wywołująca model usuwa ją z promptu (listing~\ref{lst:kod_run_turn}).
 
-\begin{wykres}[H]
+\begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/kod-prompt-solo.png}
+\includegraphics[width=\textwidth]{listings/kod-prompt-solo.png}
 \caption{Prompt systemowy dla pojedynczego modelu}
-\label{wyk:kod_prompt_solo}
-\end{wykres}
+\label{lst:kod_prompt_solo}
+\end{listing}
 
 Model odpowiada obiektem JSON z dwoma polami. Pole \texttt{thought} zawiera krótkie uzasadnienie, a \texttt{final\_answer} pojedynczą odpowiedź. Schemat tego obiektu trafia do Ollamy w parametrze \texttt{format}, więc serwer wymusza strukturę już w trakcie generowania. Opis w prompcie powtarza tę regułę dla samego modelu. Format pola \texttt{final\_answer} zależy od dziedziny:
 
@@ -85,14 +78,14 @@ Model odpowiada obiektem JSON z dwoma polami. Pole \texttt{thought} zawiera kró
     \item medycyna: pojedyncza litera wybranej opcji (A--D), bez dodatkowego tekstu.
 \end{itemize}
 
-Jeśli model nie potrafi wskazać odpowiedzi, wpisuje w to pole wartość \texttt{\#no\_solution}. Rysunek~\ref{wyk:odpowiedz_modelu} pokazuje przykładową odpowiedź na zadanie z przeliczeniem punktu $(0, 3)$ ze współrzędnych prostokątnych na biegunowe.
+Jeśli model nie potrafi wskazać odpowiedzi, wpisuje w to pole wartość \texttt{\#no\_solution}. Listing~\ref{lst:odpowiedz_modelu} pokazuje przykładową odpowiedź na zadanie z przeliczeniem punktu $(0, 3)$ ze współrzędnych prostokątnych na biegunowe.
 
-\begin{wykres}[H]
+\begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/kod-odpowiedz.png}
+\includegraphics[width=\textwidth]{listings/kod-odpowiedz.png}
 \caption{Przykładowa odpowiedź modelu w formacie JSON (uzasadnienie skrócone)}
-\label{wyk:odpowiedz_modelu}
-\end{wykres}
+\label{lst:odpowiedz_modelu}
+\end{listing}
 
 \subsection{Przetwarzanie odpowiedzi modelu}
 
@@ -101,51 +94,127 @@ Odpowiedź modelu nie zawsze ma postać, jakiej oczekuje system. Przetwarzanie s
 \begin{itemize}
     \item błąd zapytania (brak połączenia z Ollamą, przekroczony limit czasu, błąd HTTP):
     wywołanie kończy się brakiem wyniku, a interfejs oznacza je jako nieudane
-    (rys.~\ref{wyk:kod_run_turn}),
+    (listing~\ref{lst:kod_run_turn}),
     \item odpowiedź ucięta przez limit tokenów: obiekt JSON jest niepełny, parsowanie się
     nie udaje i wynikiem jest brak odpowiedzi,
     \item odpowiedź otoczona dodatkami (blok rozumowania w znacznikach \texttt{think},
     ogrodzenie kodu, tekst przed obiektem lub po nim): dodatki są usuwane, a z reszty
-    wycinany jest obiekt JSON (rys.~\ref{wyk:kod_parsowanie}),
+    wycinany jest obiekt JSON (listing~\ref{lst:kod_parsowanie}),
     \item brak pola \texttt{final\_answer}: traktowany jak brak odpowiedzi,
     \item wartość \texttt{\#no\_solution}: model świadomie rezygnuje, a wartość jest
     przekazywana dalej bez zmian.
 \end{itemize}
 
-Porównywanie i normalizację odpowiedzi opisuje sekcja o debacie.
+Porównywanie i normalizację odpowiedzi opisuje podsekcja~\ref{sec:porownywanie}.
 
-\begin{wykres}[H]
+\begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/kod-parsowanie.png}
+\includegraphics[width=\textwidth]{listings/kod-parsowanie.png}
 \caption{Wyodrębnianie i parsowanie odpowiedzi modelu}
-\label{wyk:kod_parsowanie}
-\end{wykres}
+\label{lst:kod_parsowanie}
+\end{listing}
 
-\begin{wykres}[H]
+\begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/kod-run-turn.png}
+\includegraphics[width=\textwidth]{listings/kod-run-turn.png}
 \caption{Funkcja wykonująca jedno wywołanie modelu wraz z obsługą błędu zapytania}
-\label{wyk:kod_run_turn}
-\end{wykres}
+\label{lst:kod_run_turn}
+\end{listing}
 
 \subsection{Przebieg obsługi pytania}
 
-Obsługą pytania kieruje funkcja \texttt{run\_solo}. Przyjmuje pytanie, dziedzinę i nazwę modelu, a opcjonalnie także ziarno, obserwatora zdarzeń oraz flagę trybu rozumowania. Buduje prompt z szablonu dla wybranej dziedziny, wykonuje dokładnie jedno wywołanie modelu z temperaturą 0,1 i zwraca słownik z odpowiedzią, liczbą wywołań, surową odpowiedzią modelu oraz czasem obliczeń. W trakcie pracy wysyła zdarzenia do obserwatora: \texttt{agent\_start} przed wywołaniem, \texttt{agent\_done} po nim (z odpowiedzią, uzasadnieniem, tokiem myślenia i czasem) oraz \texttt{final} z wynikiem. Zdarzenia odbiera interfejs graficzny. Rysunek~\ref{wyk:sekwencja_solo} przedstawia kolejność wywołań między warstwami. W tym wariancie nie ma pojęcia zgody między modelami: wynikiem jest odpowiedź jedynego modelu.
+Obsługą pytania kieruje funkcja \texttt{run\_solo}. Przyjmuje pytanie, dziedzinę i nazwę modelu, a opcjonalnie także ziarno, obserwatora zdarzeń oraz flagę trybu rozumowania. Buduje prompt z szablonu dla wybranej dziedziny, wykonuje dokładnie jedno wywołanie modelu z temperaturą 0,1 i zwraca słownik z odpowiedzią, liczbą wywołań, surową odpowiedzią modelu oraz czasem obliczeń. W trakcie pracy wysyła zdarzenia do obserwatora: \texttt{agent\_start} przed wywołaniem, \texttt{agent\_done} po nim (z odpowiedzią, uzasadnieniem, tokiem myślenia i czasem) oraz \texttt{final} z wynikiem. Zdarzenia odbiera interfejs graficzny. Rysunek~\ref{rys:sekwencja_solo} przedstawia kolejność wywołań między warstwami. W tym wariancie nie ma pojęcia zgody między modelami: wynikiem jest odpowiedź jedynego modelu.
 
-\begin{wykres}[H]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/sekwencja-solo.png}
+\includegraphics[width=\textwidth]{drawings/sekwencja-solo.png}
 \caption{Diagram sekwencji obsługi pytania w wariancie jednomodelowym}
-\label{wyk:sekwencja_solo}
-\end{wykres}
+\label{rys:sekwencja_solo}
+\end{figure}
 
-Rysunek~\ref{wyk:gui_solo} pokazuje okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym: odpowiedź modelu z uzasadnieniem i czasem w podglądzie przebiegu oraz ostateczny wynik w polu na dole okna.
+Rysunek~\ref{rys:gui_solo} pokazuje okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym: odpowiedź modelu z uzasadnieniem i czasem w podglądzie przebiegu oraz ostateczny wynik w polu na dole okna.
 
-% \begin{wykres}[H]
-% \centering
-% \includegraphics[width=\textwidth]{figures/gui-solo.png}
-% \caption{Okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym}
-% \label{wyk:gui_solo}
-% \end{wykres}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/gui_solo.png}
+\caption{Okno aplikacji po rozwiązaniu zadania w trybie jednomodelowym}
+\label{rys:gui_solo}
+\end{figure}
 
 \section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM}
+
+Schemat debaty z podsekcji~\ref{sec:debata_teoria} realizuje funkcja \texttt{run\_debate}, która prowadzi dwa modele przez kolejne rundy. Każde wywołanie modelu wykonuje ta sama funkcja \texttt{\_run\_turn} co w trybie solo (listing~\ref{lst:kod_run_turn}), więc komunikacja z Ollamą i parsowanie odpowiedzi działają bez zmian. Nowe elementy to osobny prompt systemowy dla rund debaty oraz porównywanie odpowiedzi obu modeli. W zadaniach matematycznych system sprawdza, czy oba wyniki są matematycznie równoważne, a w medycznych, czy modele wskazały tę samą literę.
+
+\subsection{Przebieg debaty}
+
+Uczestnicy debaty są równi. System przyznaje im takie same role, nie wyznaczając sędziego. O zakończeniu decyduje zgodność odpowiedzi końcowych. W debacie mogą wziąć udział dwa różne modele albo dwie instancje tego samego. Cały przebieg przedstawia rysunek~\ref{rys:schemat_debaty}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{drawings/schemat-debaty.png}
+\caption{Schemat przebiegu debaty dwóch modeli}
+\label{rys:schemat_debaty}
+\end{figure}
+
+Debatę otwiera runda zerowa, w której każdy model rozwiązuje zadanie samodzielnie. Dostaje ten sam prompt systemowy co w trybie solo i tę samą treść pytania. Temperatura wynosi tu 0,05, a w kolejnych rundach 0,1 (tyle co w trybie solo). Jeśli odpowiedzi są zgodne już po rundzie zerowej, system od razu zwraca wynik.
+
+W przeciwnym razie zaczyna się właściwa debata. W każdej rundzie model dostaje treść zadania oraz rozwiązania swoje i drugiego uczestnika z poprzedniej rundy. Biorąc je pod uwagę, może podtrzymać odpowiedź albo ją zmienić. Modele są wywoływane po kolei, ale drugi nie widzi tego, co pierwszy napisał w bieżącej rundzie, dzięki czemu kolejność nic nie zmienia. Klasa \texttt{Agent} nie przechowuje historii, dlatego do modelu trafiają tylko ostatnie rozwiązania.
+
+Po każdej rundzie system porównuje odpowiedzi. Zgoda kończy debatę, a uzgodniona odpowiedź staje się wynikiem. Jeżeli modele nie dojdą do porozumienia w ustalonej liczbie rund (domyślnie trzech), system zwraca \texttt{ABSTAIN}.
+
+Modele generują odpowiedzi z udziałem losowości, więc dwa uruchomienia tej samej debaty mogą potoczyć się inaczej. Aby dało się ją powtórzyć, w eksperymentach wykorzystano ziarno losowości. Każde kolejne wywołanie modelu dostaje ziarno o jeden większe od poprzedniego. Przy startowej wartości 12345 w rundzie zerowej pierwszy model otrzymuje 12345, a drugi 12346. W pierwszej rundzie debaty odpowiednio 12347 i 12348, i tak dalej.
+
+\subsection{Prompt i format odpowiedzi w rundzie debaty}
+
+Runda debaty ma własny prompt systemowy (listing~\ref{lst:kod_prompt_debata}). Prompt opisuje, że każdy uczestnik rozwiązuje to samo zadanie co pozostali i ma krytycznie porównać ich rozumowanie ze swoim. Reguły mają ograniczyć bezrefleksyjne przytakiwanie. Jeśli cudze rozumowanie ujawnia błąd, model powinien poprawić odpowiedź. Jeśli jest pewien, że druga strona się myli to ma pozostać przy swoim i wskazać usterkę. Prompt wprost zaznacza, że zgoda ma wartość tylko wtedy, gdy odpowiedź jest poprawna. Format odpowiedzi końcowej i wartość \texttt{\#no\_solution} działają tak samo jak w solo.
+
+\begin{listing}[H]
+\centering
+\includegraphics[width=\textwidth]{listings/kod-prompt-debata.png}
+\caption{Prompt systemowy rundy debaty}
+\label{lst:kod_prompt_debata}
+\end{listing}
+
+\begin{sloppypar}
+Treść zadania i rozwiązania trafiają do wiadomości użytkownika. Po nagłówku \texttt{PROBLEM} i pytaniu następuje część \mbox{\texttt{CURRENT SOLUTIONS FROM ALL AGENTS}} z odpowiedzią i uzasadnieniem każdego uczestnika. Model rozpoznaje własne rozwiązanie po etykiecie \texttt{Your previous solution}, a cudze po numerze, na przykład \texttt{Agent 2}. Przekazywane jest tylko krótkie uzasadnienie z pola \texttt{thought}, więc pełny tok myślenia z trybu rozumowania nie trafia do drugiego modelu. Gdy z wcześniejszej odpowiedzi nie udało się nic odczytać, zamiast rozwiązania pojawia się informacja o jego braku. Model odsyła obiekt JSON z wynikiem.
+\end{sloppypar}
+
+\subsection{Porównywanie odpowiedzi}
+\label{sec:porownywanie}
+
+O zgodzie decyduje funkcja \texttt{\_consensus} (listing~\ref{lst:kod_konsensus}). Zwraca uzgodnioną odpowiedź tylko wtedy, gdy każdy model podał konkretny wynik i są one sobie równe. Pusta odpowiedź albo \texttt{\#no\_solution} zawsze wyklucza konsensus.
+
+\begin{listing}[H]
+\centering
+\includegraphics[width=\textwidth]{listings/kod-konsensus.png}
+\caption{Funkcja sprawdzająca konsensus}
+\label{lst:kod_konsensus}
+\end{listing}
+
+Sposób porównania zależy od dziedziny. W matematyce system najpierw sprawdza, czy napisy są identyczne. Jeśli nie, ujednolica zapis według procedury Hendrycksa \cite{hendrycksmath2021}. Usuwa wtedy m.in. spacje i znaki dolara, stopni czy procentu, a różne zapisy ułamków i pierwiastków sprowadza do jednej postaci. Czasem po takim ujednoliceniu napisy nadal się różnią, nawet jeśli oznaczają tę samą wartość, na przykład \texttt{sqrt(8)} i \texttt{2*sqrt(2)}. Wtedy biblioteka SymPy zamienia obie odpowiedzi na wyrażenia i sprawdza, czy ich różnica upraszcza się do zera lub liczbowo jest mniejsza niż $10^{-9}$. Krotki porównywane są element po elemencie. Równe są na przykład \texttt{0.5} i \texttt{1/2}, \texttt{x = 5} i \texttt{5}.
+
+W medycynie z każdej odpowiedzi wyciągana jest litera opcji, więc \texttt{B}, \texttt{(B)} i \texttt{The answer is B} znaczą to samo.
+
+\subsection{Obsługa debaty w aplikacji}
+
+\begin{sloppypar}
+Po naciśnięciu przycisku „Zadaj pytanie” w trybie debaty wątek roboczy wywołuje funkcję \texttt{run\_debate}. Przekazuje jej treść pytania, dziedzinę, dwa modele, limit rund z panelu ustawień i flagę trybu rozumowania. Oprócz zdarzeń znanych z trybu solo funkcja wysyła \texttt{round\_start} na początku każdej rundy oraz \texttt{consensus}, gdy odpowiedzi okażą się zgodne. Interfejs pokazuje je w podglądzie przebiegu jako nagłówki rund i informację o porozumieniu.
+
+Funkcja zwraca słownik z uzgodnioną odpowiedzią albo wartością \texttt{ABSTAIN}, liczbą rozegranych rund debaty, czasem obliczeń i zapisem wszystkich rund. W zapisie są odpowiedzi i uzasadnienia obu modeli, dzięki czemu można sprawdzić, który z nich zmienił zdanie i w którym momencie.
+
+Przykładową debatę w oknie aplikacji pokazują rysunki~\ref{rys:gui_debata_runda0} i~\ref{rys:gui_debata_runda1}. W rundzie zerowej \texttt{qwen3.5:9b} odpowiedział 60, a \texttt{gemma4:12b} 90. W pierwszej rundzie debaty oba modele podały 90, przez co system ogłosił konsensus.
+\end{sloppypar}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/gui_debate_1.png}
+\caption{Okno aplikacji w trybie debaty, runda zerowa}
+\label{rys:gui_debata_runda0}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/gui_debate_2.png}
+\caption{Okno aplikacji w trybie debaty, pierwsza runda i konsensus}
+\label{rys:gui_debata_runda1}
+\end{figure}

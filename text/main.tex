@@ -39,19 +39,33 @@
 \label{page:Bibliography}
 \printbibliography
 
-%% -------------------- Wykaz wykresów ------------------------
-%% (zastępuje wykaz rysunków — w pracy używane jest środowisko „wykres”)
+%% -------------------- Spisy rysunków, wykresów, tabel i listingów
+%% spisy idą jeden pod drugim, bez łamania strony między nimi
 \clearpage
+\begingroup
+\let\clearpage\relax
+
+%% -------------------- Spis rysunków -------------------------
+\phantomsection
+\addcontentsline{toc}{chapter}{Spis rysunków}
+\input{backmatter/wykaz-rysunkow.tex}
+
+%% -------------------- Spis wykresów -------------------------
 \phantomsection
 \addcontentsline{toc}{chapter}{Spis wykresów} % wpis do spisu treści
 \input{backmatter/wykaz-wykresow.tex}
 
-%% -------------------- Wykaz tabel ---------------------------
-\renewcommand{\listtablename}{Wykaz tabel}
-\clearpage
+%% -------------------- Spis tabel ----------------------------
+\renewcommand{\listtablename}{Spis tabel}
 \phantomsection
-\addcontentsline{toc}{chapter}{Wykaz tabel} % wpis do spisu treści
+\addcontentsline{toc}{chapter}{Spis tabel} % wpis do spisu treści
 \listoftables
+
+%% -------------------- Spis listingów ------------------------
+\phantomsection
+\addcontentsline{toc}{chapter}{Spis listingów}
+\listoflistings
+\endgroup
 
 %% -------------------- Dodatki -------------------------------
 %% przełączenie na tryb dodatków; każdy \include tworzy kolejny dodatek
