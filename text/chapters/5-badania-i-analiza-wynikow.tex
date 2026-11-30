@@ -40,7 +40,7 @@ Każde zadanie kończy się jednym z czterech wyników:
     \item \emph{null} -- w trybie pojedynczego modelu generacja została ucięta po wyczerpaniu okna kontekstu o długości 4096 tokenów (prompt i generowany tekst łącznie) i nie zawiera odpowiedzi.
 \end{itemize}
 
-Taki podział pokazuje, w jaki sposób system zawodzi, czego nie widać w samym odsetku poprawnych odpowiedzi. Przyjęto hierarchię, w której poprawna odpowiedź jest najlepsza, a błędna najgorsza. Abstain uznano za lepszy od błędu i od null, ponieważ system, który nie ma pewności, powinien raczej powstrzymać się od odpowiedzi, niż halucynować (sekcja~\ref{sec:niepowodzenia}).
+Taki podział pokazuje, w jaki sposób system zawodzi, czego nie widać w samym odsetku poprawnych odpowiedzi. Przyjęto hierarchię, w której poprawna odpowiedź jest najlepsza, a błędna najgorsza. Abstain uznano za lepszy od błędu i od null, ponieważ system, który nie ma pewności, powinien raczej powstrzymać się od odpowiedzi, niż halucynować (sekcja~\ref{sec:ograniczenia_genai}).
 
 \subsubsection{Dokładność}
 
@@ -89,7 +89,7 @@ Rozpiętość wyników zależy od zbioru. W matematyce dokładność waha się o
 
 W matematyce G przewyższa Q o 17,2~pp ($p < 0{,}001$), choć 8,8\% jego zadań kończy się wynikiem null. Zawdzięcza to małemu udziałowi odpowiedzi błędnych: 13,2\% wobec 35,6\% w Q. Natomiast w medycynie Q przeważa o 6,0~pp. Przyczyną może być odmienny profil modeli, G lepszy w rozumowaniu wieloetapowym, a Q w zadaniach wiedzowych, ale zebrane dane tego nie potwierdzają.
 
-Debata obniżała udział odpowiedzi błędnych we wszystkich ośmiu porównaniach z modelami składowymi, choć w bardzo różnym stopniu: od 0,8~pp w G+G (w obu zbiorach) do 9,6~pp w Q+Q w matematyce (tabela~\ref{tab:wyniki_zbiorcze}). To, czy spadek błędnych odpowiedzi przekłada się na dokładność, zależy od zbioru. W matematyce Q+Q poprawia wynik Q o 11,2~pp. W medycynie Q+G zmniejsza udział błędnych względem Q o 5,2~pp, ale poprawnych przybywa tylko o 1,6~pp, a reszta to wzrost wyników bez odpowiedzi (z 0,8\% null w Q do 4,4\% abstain w Q+G). Przy przyjętej hierarchii wyników to także zysk, ponieważ system rzadziej odpowiada błędnie i częściej zgłasza brak zgody między modelami.
+Debata obniżała udział odpowiedzi błędnych we wszystkich porównaniach, choć w bardzo różnym stopniu: od 0,8~pp w G+G (w obu zbiorach) do 9,6~pp w Q+Q w matematyce (tabela~\ref{tab:wyniki_zbiorcze}). Spadek błędnych odpowiedzi przekłada się na dokładność w zależności od zbioru. W matematyce Q+Q poprawia wynik Q o 11,2~pp. W medycynie Q+G zmniejsza udział błędnych względem Q o 5,2~pp, ale poprawnych przybywa tylko o 1,6~pp, a reszta to wzrost wyników bez odpowiedzi (z 0,8\% null w Q do 4,4\% abstain w Q+G). Przy przyjętej hierarchii wyników to także zysk, ponieważ system rzadziej odpowiada błędnie i częściej zgłasza brak zgody między modelami.
 
 W matematyce Q+G jest najlepsza z pięciu konfiguracji: przewyższa G, czyli najlepszy model solo, o 7,6~pp i ma najmniejszy odsetek błędnych (8,8\%). W medycynie zajmuje drugie miejsce (68,0\%), za Q+Q (70,0\%), a żaden test nie wskazuje konfiguracji istotnie od niej lepszej (tabela~\ref{tab:testy_parowane}). W obu zbiorach Q+G nie ustępuje najlepszemu modelowi solo, a w matematyce jest od niego istotnie lepsza. Pozwala na brak wcześniejszego rozpoznania, który model pasuje do dziedziny, i zachowuje pozycję mimo udziału słabszego z dwóch modeli (Q w matematyce, G w medycynie). Jest przez to najbardziej uniwersalnym rozwiązaniem w obu zbiorach, za cenę największego zużycia tokenów (sekcja~\ref{sec:koszt}).
 
@@ -120,7 +120,7 @@ Koszt zwraca się w zależności od zbioru. W matematyce G jest dokładniejszy o
 
 Czas rozwiązania czasem rośnie inaczej niż liczba tokenów, a rozbieżność ma dwa powody. Pierwszym jest prędkość modeli. W matematyce G+G zużywa mniej tokenów niż Q+G, ale pracuje dłużej. Na przykład w trybie solo G przetwarza około 34 tokenów na sekundę, a Q około 56. Drugim powodem jest przełączanie modeli. W medycynie Q+G zużywa 1,4 razy więcej tokenów niż Q+Q i jednocześnie jest od niej 1,8 razy wolniejsza, ponieważ do jej czasu w każdym zadaniu dolicza się średnio 6--7~s na ładowanie modeli przy przełączaniu między Q i G. Tego zjawiska w pozostałych konfiguracjach praktycznie nie ma.
 
-Koszt debaty składa się z rundy niezależnej, w której oba modele odpowiadają jak w trybie solo, oraz z rund debaty. Runda niezależna zużywa 1600--2000 tokenów na zadanie w matematyce i 800--1000 w medycynie, czyli w przybliżeniu sumę kosztów obu modeli w trybie solo. Rundy debaty odpowiadają za 49--55\% tokenów i czasu w matematyce oraz za 30--39\% w medycynie.
+Koszt debaty składa się z rundy niezależnej, w której oba modele odpowiadają samodzielnie, z tym samym promptem co w trybie solo, lecz z niższą temperaturą (0,05 wobec 0,1), oraz z rund debaty. Runda niezależna zużywa 1600--2000 tokenów na zadanie w matematyce i 800--1000 w medycynie, czyli w przybliżeniu sumę kosztów obu modeli w trybie solo. Rundy debaty odpowiadają za 49--55\% tokenów i czasu w matematyce oraz za 30--39\% w medycynie.
 
 Dużą część kosztu w matematyce pochłaniają zadania z uciętą generacją (sekcja~\ref{sec:niepowodzenia}), choć w G+G stanowią one tylko 14,4\% zadań.
 
