@@ -53,7 +53,7 @@ Za komunikację z modelem odpowiada klasa \texttt{Agent}. Przechowuje nazwę mod
 \label{lst:kod_agent}
 \end{listing}
 
-Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tabela~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. Ziarno jest opcjonalne i służy do powtarzalnego generowania. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
+Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tabela~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. W praktyce odpowiedź kończy się jednak wcześniej: prompt i generowana odpowiedź muszą zmieścić się w domyślnym oknie kontekstowym Ollamy, wynoszącym 4096 tokenów. Wartość ta nie była zmieniana podczas zbierania wyników. Ziarno jest opcjonalne i służy do powtarzalnego generowania. W skrypcie zbierającym wyniki ma stałą wartość 12345, a w interfejsie graficznym nie jest ustawiane. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
 
 \input{tabels/parametry-zapytania}
 
@@ -95,7 +95,7 @@ Odpowiedź modelu nie zawsze ma postać, jakiej oczekuje system. Przetwarzanie s
     \item błąd zapytania (brak połączenia z Ollamą, przekroczony limit czasu, błąd HTTP):
     wywołanie kończy się brakiem wyniku, a interfejs oznacza je jako nieudane
     (listing~\ref{lst:kod_run_turn}),
-    \item odpowiedź ucięta przez limit tokenów: obiekt JSON jest niepełny, parsowanie się
+    \item odpowiedź ucięta przez limit tokenów lub okno kontekstowe: obiekt JSON jest niepełny, parsowanie się
     nie udaje i wynikiem jest brak odpowiedzi,
     \item odpowiedź otoczona dodatkami (blok rozumowania w znacznikach \texttt{think},
     ogrodzenie kodu, tekst przed obiektem lub po nim): dodatki są usuwane, a z reszty
