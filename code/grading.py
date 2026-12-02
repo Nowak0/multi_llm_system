@@ -5,7 +5,7 @@ Two jobs live here:
 1. GRADING a prediction against the gold answer (`is_correct`) - used to score
    every condition.
 2. EQUIVALENCE between two predictions (`equiv_fn`) - used by the debate loop to
-   decide whether the agents have reached consensus.
+   decide whether the models have reached consensus.
 """
 
 import re

@@ -2,7 +2,7 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {listing}{\numberline {4.1}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Klasa \texttt {Agent} odpowiedzialna za komunikację z Ollamą}}{26}{listing.caption.28}%
+\contentsline {listing}{\numberline {4.1}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Klasa \texttt {Model} odpowiedzialna za komunikację z Ollamą}}{26}{listing.caption.28}%
 \contentsline {listing}{\numberline {4.2}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Prompt systemowy dla pojedynczego modelu}}{27}{listing.caption.30}%
 \contentsline {listing}{\numberline {4.3}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Przykładowa odpowiedź modelu w formacie JSON (uzasadnienie skrócone)}}{28}{listing.caption.31}%
 \contentsline {listing}{\numberline {4.4}{\ignorespaces \xpg@aux {vlna=true}{polish}\ignorespaces Wyodrębnianie i parsowanie odpowiedzi modelu}}{29}{listing.caption.32}%

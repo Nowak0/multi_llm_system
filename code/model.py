@@ -31,9 +31,9 @@ def quit_ollama(model: str):
         print(e)
 
 
-class Agent():
-    def __init__(self, model, role):
-        self.model = model
+class Model():
+    def __init__(self, name, role):
+        self.name = name
         self.role = role
 
     def build_chat_prompt(self, user_input):
@@ -55,7 +55,7 @@ class Agent():
             options["seed"] = seed
 
         package = {
-            "model": self.model,
+            "model": self.name,
             "messages": prompt,
             "options": options,
             "stream": False,

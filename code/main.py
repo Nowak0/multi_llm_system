@@ -1,10 +1,10 @@
-"""Interactive single-question entry point to the multi-agent debate system.
+"""Interactive single-question entry point to the multi-model debate system.
 
-Type a problem at the prompt and get one final answer (or ABSTAIN if the agents
+Type a problem at the prompt and get one final answer (or ABSTAIN if the models
 never reach consensus).
 """
 
-from Agent import check_ollama_model, quit_ollama
+from model import check_ollama_model, quit_ollama
 from debate import run_debate, DEFAULT_ROUNDS
 from grading import ABSTAIN
 from utils import log
@@ -29,7 +29,7 @@ def main():
         result = run_debate(question, domain, MODELS, rounds=ROUNDS, console=CONSOLE_LOGS)
 
         if result["answer"] == ABSTAIN:
-            log(CONSOLE_LOGS,"\n\nFINAL ANSWER: ABSTAIN (agents did not reach consensus)\n\n")
+            log(CONSOLE_LOGS,"\n\nFINAL ANSWER: ABSTAIN (models did not reach consensus)\n\n")
         else:
             log(CONSOLE_LOGS,f"\n\nFINAL ANSWER: {result['answer']} "
                   f"(consensus after {result['rounds']} debate round(s))\n\n")

@@ -519,7 +519,7 @@ def debate_balance(records, domain):
     }
     for record in records:
         first_round = record["trace"][0]["solutions"]
-        agent_correct = [
+        model_correct = [
             answer_is_correct(solution["final_answer"], record["gold"], domain)
             for solution in first_round
         ]
@@ -530,16 +530,16 @@ def debate_balance(records, domain):
             balance["agreed_first_round_correct"] += int(final_correct)
         if not (record["debate_rounds"] == 0 and not record["abstained"]):
             balance["debated"] += 1
-            if any(agent_correct):
+            if any(model_correct):
                 balance["debated_someone_correct"] += 1
                 balance["debated_someone_correct_kept"] += int(final_correct)
                 balance["debated_someone_correct_other_wrong"] += int(not any_no_answer)
             else:
                 balance["debated_nobody_correct"] += 1
-        if not any(agent_correct) and final_correct:
+        if not any(model_correct) and final_correct:
             balance["rescued"] += 1
             balance["rescued_after_no_answer"] += int(any_no_answer)
-        if any(agent_correct) and not final_correct:
+        if any(model_correct) and not final_correct:
             balance["lost"] += 1
             balance["lost_to_abstain"] += int(bool(record["abstained"]))
     return balance
