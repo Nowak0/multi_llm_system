@@ -44,16 +44,16 @@ Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowie
 
 \subsection{Komunikacja z Ollamą}
 
-Za komunikację z modelem odpowiada klasa \texttt{Agent}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Listing~\ref{lst:kod_agent} przedstawia kod tej klasy.
+Za komunikację z modelem odpowiada klasa \texttt{Model}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Listing~\ref{lst:kod_model} przedstawia kod tej klasy.
 
 \begin{listing}[H]
 \centering
-\includegraphics[width=\textwidth]{listings/kod-agent.png}
-\caption{Klasa \texttt{Agent} odpowiedzialna za komunikację z Ollamą}
-\label{lst:kod_agent}
+\includegraphics[width=\textwidth]{listings/kod-model.png}
+\caption{Klasa \texttt{Model} odpowiedzialna za komunikację z Ollamą}
+\label{lst:kod_model}
 \end{listing}
 
-Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tabela~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. Ziarno jest opcjonalne i służy do powtarzalnego generowania. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
+Zapytanie niesie pięć ustawień: temperaturę, limit tokenów odpowiedzi, ziarno losowości, schemat formatu odpowiedzi i flagę trybu rozumowania (tabela~\ref{tab:parametry_zapytania}). W wariancie jednomodelowym temperatura wynosi 0,1, a limit odpowiedzi 6000 tokenów. W praktyce odpowiedź kończy się jednak wcześniej: prompt i generowana odpowiedź muszą zmieścić się w domyślnym oknie kontekstowym Ollamy, wynoszącym 4096 tokenów. Wartość ta nie była zmieniana podczas zbierania wyników. Ziarno jest opcjonalne i służy do powtarzalnego generowania. W skrypcie zbierającym wyniki ma stałą wartość 12345, a w interfejsie graficznym nie jest ustawiane. Limit czasu oczekiwania na odpowiedź wynosi 600~s.
 
 \input{tabels/parametry-zapytania}
 
@@ -95,7 +95,7 @@ Odpowiedź modelu nie zawsze ma postać, jakiej oczekuje system. Przetwarzanie s
     \item błąd zapytania (brak połączenia z Ollamą, przekroczony limit czasu, błąd HTTP):
     wywołanie kończy się brakiem wyniku, a interfejs oznacza je jako nieudane
     (listing~\ref{lst:kod_run_turn}),
-    \item odpowiedź ucięta przez limit tokenów: obiekt JSON jest niepełny, parsowanie się
+    \item odpowiedź ucięta przez limit tokenów lub okno kontekstowe: obiekt JSON jest niepełny, parsowanie się
     nie udaje i wynikiem jest brak odpowiedzi,
     \item odpowiedź otoczona dodatkami (blok rozumowania w znacznikach \texttt{think},
     ogrodzenie kodu, tekst przed obiektem lub po nim): dodatki są usuwane, a z reszty
@@ -123,7 +123,7 @@ Porównywanie i normalizację odpowiedzi opisuje podsekcja~\ref{sec:porownywanie
 
 \subsection{Przebieg obsługi pytania}
 
-Obsługą pytania kieruje funkcja \texttt{run\_solo}. Przyjmuje pytanie, dziedzinę i nazwę modelu, a opcjonalnie także ziarno, obserwatora zdarzeń oraz flagę trybu rozumowania. Buduje prompt z szablonu dla wybranej dziedziny, wykonuje dokładnie jedno wywołanie modelu z temperaturą 0,1 i zwraca słownik z odpowiedzią, liczbą wywołań, surową odpowiedzią modelu oraz czasem obliczeń. W trakcie pracy wysyła zdarzenia do obserwatora: \texttt{agent\_start} przed wywołaniem, \texttt{agent\_done} po nim (z odpowiedzią, uzasadnieniem, tokiem myślenia i czasem) oraz \texttt{final} z wynikiem. Zdarzenia odbiera interfejs graficzny. Rysunek~\ref{rys:sekwencja_solo} przedstawia kolejność wywołań między warstwami. W tym wariancie nie ma pojęcia zgody między modelami: wynikiem jest odpowiedź jedynego modelu.
+Obsługą pytania kieruje funkcja \texttt{run\_solo}. Przyjmuje pytanie, dziedzinę i nazwę modelu, a opcjonalnie także ziarno, obserwatora zdarzeń oraz flagę trybu rozumowania. Buduje prompt z szablonu dla wybranej dziedziny, wykonuje dokładnie jedno wywołanie modelu z temperaturą 0,1 i zwraca słownik z odpowiedzią, liczbą wywołań, surową odpowiedzią modelu oraz czasem obliczeń. W trakcie pracy wysyła zdarzenia do obserwatora: \texttt{model\_start} przed wywołaniem, \texttt{model\_done} po nim (z odpowiedzią, uzasadnieniem, tokiem myślenia i czasem) oraz \texttt{final} z wynikiem. Zdarzenia odbiera interfejs graficzny. Rysunek~\ref{rys:sekwencja_solo} przedstawia kolejność wywołań między warstwami. W tym wariancie nie ma pojęcia zgody między modelami: wynikiem jest odpowiedź jedynego modelu.
 
 \begin{figure}[H]
 \centering
@@ -158,7 +158,7 @@ Uczestnicy debaty są równi. System przyznaje im takie same role, nie wyznaczaj
 
 Debatę otwiera runda zerowa, w której każdy model rozwiązuje zadanie samodzielnie. Dostaje ten sam prompt systemowy co w trybie solo i tę samą treść pytania. Temperatura wynosi tu 0,05, a w kolejnych rundach 0,1 (tyle co w trybie solo). Jeśli odpowiedzi są zgodne już po rundzie zerowej, system od razu zwraca wynik.
 
-W przeciwnym razie zaczyna się właściwa debata. W każdej rundzie model dostaje treść zadania oraz rozwiązania swoje i drugiego uczestnika z poprzedniej rundy. Biorąc je pod uwagę, może podtrzymać odpowiedź albo ją zmienić. Modele są wywoływane po kolei, ale drugi nie widzi tego, co pierwszy napisał w bieżącej rundzie, dzięki czemu kolejność nic nie zmienia. Klasa \texttt{Agent} nie przechowuje historii, dlatego do modelu trafiają tylko ostatnie rozwiązania.
+W przeciwnym razie zaczyna się właściwa debata. W każdej rundzie model dostaje treść zadania oraz rozwiązania swoje i drugiego uczestnika z poprzedniej rundy. Biorąc je pod uwagę, może podtrzymać odpowiedź albo ją zmienić. Modele są wywoływane po kolei, ale drugi nie widzi tego, co pierwszy napisał w bieżącej rundzie, dzięki czemu kolejność nic nie zmienia. Klasa \texttt{Model} nie przechowuje historii, dlatego do modelu trafiają tylko ostatnie rozwiązania.
 
 Po każdej rundzie system porównuje odpowiedzi. Zgoda kończy debatę, a uzgodniona odpowiedź staje się wynikiem. Jeżeli modele nie dojdą do porozumienia w ustalonej liczbie rund (domyślnie trzech), system zwraca \texttt{ABSTAIN}.
 

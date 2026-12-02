@@ -12,8 +12,8 @@
         \rowcolor{gray!20}
         Parametr & Pole w zapytaniu & Wartość & Znaczenie \\ \hline
         Temperatura & \texttt{options.temperature} & 0,1 & Losowość próbkowania; niska wartość daje niemal powtarzalne odpowiedzi \\ \hline
-        Limit odpowiedzi & \texttt{options.num\_predict} & 6000 tokenów & Maksymalna długość generowanej odpowiedzi \\ \hline
-        Ziarno losowości & \texttt{options.seed} & brak (opcjonalne) & Pozwala powtórzyć generowanie z tym samym wynikiem \\ \hline
+        Limit odpowiedzi & \texttt{options.num\_predict} & 6000 tokenów & Maksymalna długość generowanej odpowiedzi; w praktyce ogranicza ją okno kontekstowe Ollamy (4096 tokenów) \\ \hline
+        Ziarno losowości & \texttt{options.seed} & 12345 (w eksperymentach) & Pozwala powtórzyć generowanie z tym samym wynikiem \\ \hline
         Format odpowiedzi & \texttt{format} & schemat JSON (\texttt{thought}, \texttt{final\_answer}) & Serwer wymusza strukturę odpowiedzi podczas generowania \\ \hline
         Tryb rozumowania & \texttt{think} & wyłączony (do włączenia w interfejsie) & Model generuje tok myślenia przed odpowiedzią \\ \hline
     \end{tabular}}

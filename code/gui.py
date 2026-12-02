@@ -4,7 +4,7 @@ import time
 import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
 
-from Agent import check_ollama_model, quit_ollama
+from model import check_ollama_model, quit_ollama
 from baselines import run_solo
 from debate import run_debate, DEFAULT_ROUNDS
 from grading import ABSTAIN
@@ -257,11 +257,11 @@ class App(tk.Tk):
             title = "Runda 0 - niezależne rozwiązania" if ev["round"] == 0 else f"Runda debaty {ev['round']}"
             self._write(f"{title}\n", "round")
 
-        elif kind == "agent_start":
-            self._set_busy(f"{self.model_names[ev['agent']]} przetwarza")
+        elif kind == "model_start":
+            self._set_busy(f"{self.model_names[ev['model_index']]} przetwarza")
 
-        elif kind == "agent_done":
-            i = ev["agent"]
+        elif kind == "model_done":
+            i = ev["model_index"]
             self._write(f"{self.model_names[i]}", f"model{i % len(MODEL_COLORS)}")
             if ev["failed"]:
                 self._write("  - błąd zapytania", "error")

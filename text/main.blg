@@ -1,16 +1,16 @@
 [0] Config.pm:328> INFO - This is Biber 2.21
 [0] Config.pm:331> INFO - Logfile is 'main.blg'
-[23] biber-darwin:342> INFO - === Sun Nov 29, 2026, 22:52:16
-[28] Biber.pm:421> INFO - Reading 'main.bcf'
-[55] Biber.pm:1002> INFO - Found 24 citekeys in bib section 0
-[60] Biber.pm:4487> INFO - Processing section 0
-[63] Biber.pm:4678> INFO - Looking for bibtex file 'bibliography/references.bib' for section 0
-[63] bibtex.pm:1713> INFO - LaTeX decoding ...
-[69] bibtex.pm:1519> INFO - Found BibTeX data source 'bibliography/references.bib'
-[159] UCollate.pm:68> INFO - Overriding locale 'pl-PL' defaults 'normalization = NFD' with 'normalization = prenormalized'
-[159] UCollate.pm:68> INFO - Overriding locale 'pl-PL' defaults 'variable = shifted' with 'variable = non-ignorable'
-[159] Biber.pm:4307> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'pl-PL'
-[166] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
-[171] bbl.pm:779> INFO - Output to main.bbl
-[171] Biber.pm:132> WARN - legacy month field '07--08 Apr' in entry 'pmlr-v174-pal22a' is not an integer - this will probably not sort properly.
-[171] Biber.pm:134> INFO - WARNINGS: 1
+[287] biber-MSWIN64:342> INFO - === 
+[404] Biber.pm:421> INFO - Reading 'main.bcf'
+[520] Biber.pm:1002> INFO - Found 24 citekeys in bib section 0
+[539] Biber.pm:4487> INFO - Processing section 0
+[559] Biber.pm:4678> INFO - Looking for bibtex file 'bibliography/references.bib' for section 0
+[629] bibtex.pm:1713> INFO - LaTeX decoding ...
+[671] bibtex.pm:1519> INFO - Found BibTeX data source 'bibliography/references.bib'
+[907] UCollate.pm:68> INFO - Overriding locale 'pl-PL' defaults 'variable = shifted' with 'variable = non-ignorable'
+[908] UCollate.pm:68> INFO - Overriding locale 'pl-PL' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[908] Biber.pm:4307> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'pl-PL'
+[994] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
+[1015] bbl.pm:779> INFO - Output to main.bbl
+[1015] Biber.pm:132> WARN - legacy month field '07--08 Apr' in entry 'pmlr-v174-pal22a' is not an integer - this will probably not sort properly.
+[1015] Biber.pm:134> INFO - WARNINGS: 1

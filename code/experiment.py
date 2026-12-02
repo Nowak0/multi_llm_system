@@ -4,7 +4,7 @@ import os
 import time
 from datetime import datetime, timezone
 
-from Agent import check_ollama_model, quit_ollama
+from model import check_ollama_model, quit_ollama
 from datasets_loader import load_records
 from debate import run_debate, DEFAULT_ROUNDS, SOLVE_TEMPERATURE, DEBATE_TEMPERATURE, THINK_ENABLED
 from baselines import run_solo, SOLO_TEMPERATURE, SOLO_ITERATIONS
