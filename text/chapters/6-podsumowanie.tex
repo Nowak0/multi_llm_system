@@ -1,2 +1,24 @@
 % !TEX root = ../main.tex
 \chapter{Podsumowanie}
+
+Celem pracy była implementacja systemu przetwarzania danych opartego na modelach LLM, zbadanie wpływu współpracy modeli na jakość odpowiedzi oraz wskazanie najlepszych praktyk projektowania takich rozwiązań. Stworzona została aplikacja w języku Python z graficznym interfejsem użytkownika, która korzysta z modeli uruchamianych lokalnie za pośrednictwem platformy Ollama. W trybie solo odpowiada jeden model. W trybie debaty dwa modele najpierw rozwiązują zadanie niezależnie, a w razie braku zgody w kolejnych rundach próbują dojść do wspólnej odpowiedzi. Oba tryby porównano na zadaniach z matematyki (MATH-500) i medycyny (MedMCQA).
+
+\section{Wnioski}
+
+Wpływ debaty na jakość odpowiedzi zależał od rodzaju zadania. W matematyce debata dwóch różnych modeli zakończyła się powodzeniem w 85,6\% zadań, a najlepszy pojedynczy model uzyskał dokładność 78,0\%. W medycynie przewaga pary mieszanej nad najlepszym pojedynczym modelem była niewielka i nie osiągała progu istotności statystycznej. W obu dziedzinach debata zmniejszała udział błędnych odpowiedzi w porównaniu z pracą solo, choć w części konfiguracji tylko nieznacznie. Gdy modele nie dochodzą do porozumienia, nie warto wymuszać odpowiedzi, ponieważ prawdopodobnie byłaby błędna. Z takimi zadaniami zwykle nie radził sobie także pojedynczy model.
+
+Debata dawała największe zyski w matematyce. Modele potrafiły tam dojść do poprawnego wyniku nawet wtedy, gdy w pierwszej rundzie żaden go nie podał. Co więcej, poprawna odpowiedź jednego z nich rzadko ginęła w dyskusji. W medycynie rzadko udawało się dojść do wyniku, którego wcześniej nikt nie podał, a poprawna odpowiedź jednego modelu przetrwała debatę tylko w około połowie przypadków. Mimo to dokładność debat nie spadła tam poniżej wyników odpowiednich pojedynczych modeli. Możliwym wyjaśnieniem różnicy między dziedzinami jest to, że tok rozumowania w matematyce można sprawdzić krok po kroku, a w pytaniach medycznych decyduje wiedza, której debata nie uzupełni.
+
+Debata była przy tym znacznie droższa od pracy pojedynczego modelu, bo dłużej trwała i zużywała kilkukrotnie więcej tokenów. Koszt wyraźnie zwracał się tylko w matematyce. Kłopotem okazało się też ucinanie generacji po wyczerpaniu okna kontekstu, najczęściej spowodowane zapętleniem modelu. Wstępne badanie trybu rozumowania pokazało, że przy zastosowanym oknie daje on mniej błędnych odpowiedzi, ale znacznie więcej zadań pozostaje bez odpowiedzi, a czas i liczba tokenów rosną wielokrotnie.
+
+Z badań można wyciągnąć kilka praktycznych spostrzeżeń. Gdy nie wiadomo, który model lepiej pasuje do dziedziny, warto połączyć w parę dwa różne. Taka para okazała się najbardziej uniwersalna, ponieważ w matematyce uzyskała najlepszy wynik ze wszystkich konfiguracji, a w medycynie ustąpiła tylko jednej, i to nieznacząco. Debatę wystarczy uruchamiać dopiero przy rozbieżnych odpowiedziach, bo w większości zadań modele zgadzały się od razu. Należy pamiętać, że sama zgoda nie gwarantuje poprawności. Trzeba również pilnować okna kontekstu. Prompt rundy debaty zawiera wcześniejsze rozwiązania obu modeli i zostawia mniej miejsca na nową odpowiedź, a zapętlona generacja potrafi zająć je w całości.
+
+\section{Kierunki dalszego rozwoju}
+
+Przedstawione wnioski dotyczą dwóch modeli i dwóch zbiorów zadań przy ograniczonym oknie kontekstu. Naturalnym następnym krokiem jest powtórzenie eksperymentów z większym oknem i zbadanie trybu rozumowania na większej liczbie zadań. Pozwoliłoby to sprawdzić, ile uciętych generacji udałoby się dokończyć, aczkolwiek przy licznych zapętleniach samo powiększenie okna prawdopodobnie niewiele by zmieniło.
+
+Warto również zbadać debatę trzech różnych modeli. W razie sporu można by wtedy uwzględnić zdanie większości. Nie wiadomo, czy ewentualny zysk uzasadniłby dalszy wzrost kosztu obliczeniowego.
+
+Z kolei wyniki w medycynie sugerują, że modelom brakuje tam przede wszystkim wiedzy. Można by dać im dostęp do zewnętrznego źródła wiedzy medycznej i sprawdzić, czy debata zacznie wtedy częściej prowadzić do poprawnych odpowiedzi.
+
+Założony cel pracy został osiągnięty. Powstał system działający w dwóch wariantach, a przeprowadzone na nim eksperymenty pokazały, że współpraca dwóch modeli potrafi poprawić jakość odpowiedzi, szczególnie w badanych zadaniach matematycznych.

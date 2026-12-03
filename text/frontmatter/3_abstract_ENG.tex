@@ -4,9 +4,9 @@
 \chapter*{Abstract}
 \phantomsection
 \addcontentsline{toc}{chapter}{Abstract}
-This engineering project concerns the cooperation of multiple large language models (LLMs) in solving complex problems.
+This engineering project concerns the cooperation of large language models (LLMs) in solving complex problems. A single model can give incorrect answers, so the project examines what an exchange of solutions between two models can bring. The aim of the work is to implement an LLM-based data processing system, to examine how collaboration between models affects answer quality and to identify best practices for designing such solutions. The developed system works either in solo mode with one model or in debate mode with two. In a debate, the models first answer without seeing each other's solutions. If their results differ, in subsequent rounds each of them can analyse the other's solution and revise its own, until they agree or reach the round limit. The models, from the Qwen and Gemma families, run locally on the Ollama platform. The application with its graphical interface was written in Python. Both modes were evaluated on public sets of mathematical and medical questions, taking into account answer correctness, running time, the number of tokens used and generation failures. The study showed that debate reduced the share of incorrect answers. Its benefits were clearest in mathematics, where a pair of different models performed considerably better than the best single model. No such advantage was demonstrated in medicine. Debate also required much more computation. The results led to observations on choosing models, deciding when to start a debate and managing the context window, which may serve as a basis for further work on similar systems.
 
-\section*{Keywords :}
-\noindent large language model (LLM), multi-model collaboration, Ollama
+\section*{Keywords:}
+\noindent large language model (LLM), multi-model collaboration, multi-model debate, answer quality evaluation, Ollama
 \section*{Field of science and technology in accordance with OECD requirements:}
 \noindent Computer Science and Information Technology
