@@ -5,9 +5,9 @@
 \phantomsection
 \addcontentsline{toc}{chapter}{Streszczenie}
 
-Projekt inżynierski dotyczy współpracy wielu dużych modeli językowych (LLM) w rozwiązywaniu złożonych problemów.
+Praca inżynierska dotyczy współpracy dużych modeli językowych (LLM) w rozwiązywaniu złożonych problemów. Pojedynczy model może udzielać błędnych odpowiedzi, dlatego w projekcie sprawdzono, co daje wymiana rozwiązań między dwoma modelami. Celem pracy jest implementacja systemu przetwarzania danych opartego na modelach LLM, zbadanie wpływu współpracy modeli na jakość odpowiedzi oraz wskazanie najlepszych praktyk projektowania takich rozwiązań. Opracowany system działa w trybie solo z jednym modelem albo w trybie debaty z dwoma. W debacie modele najpierw odpowiadają, nie znając nawzajem swoich rozwiązań. Jeżeli wyniki są różne, w kolejnych rundach każdy z nich może przeanalizować rozwiązanie drugiego i poprawić własne, aż dojdą do zgody lub wyczerpią limit rund. Modele z rodzin Qwen i Gemma są uruchamiane lokalnie na platformie Ollama. Aplikację z graficznym interfejsem napisano w języku Python. Oba tryby oceniono na publicznych zbiorach pytań matematycznych i medycznych, biorąc pod uwagę poprawność odpowiedzi, czas pracy, liczbę zużytych tokenów i niepowodzenia generacji. Badania wykazały, że debata zmniejszała udział błędnych odpowiedzi, a najwyraźniejsze korzyści przynosiła w matematyce, gdzie para różnych modeli uzyskała wynik znacznie lepszy od najlepszego pojedynczego modelu. W medycynie nie wykazano takiej przewagi. Debata wymagała przy tym znacznie większego nakładu obliczeniowego. Na podstawie wyników sformułowano spostrzeżenia dotyczące doboru modeli, momentu uruchamiania debaty i zarządzania oknem kontekstu, które mogą być podstawą dalszych prac nad podobnymi systemami.
 
 \section*{Słowa kluczowe:}
-\noindent duży model językowy (LLM), współpraca wielu modeli, Ollama
+\noindent duży model językowy (LLM), współpraca modeli, debata modeli, ocena jakości odpowiedzi, Ollama
 \section*{Dziedzina nauki i techniki, zgodnie z wymogami OECD:}
 \noindent Nauki o komputerach i informatyka
