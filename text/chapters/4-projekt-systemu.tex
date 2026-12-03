@@ -183,7 +183,7 @@ Runda debaty ma własny prompt systemowy (listing~\ref{lst:kod_prompt_debata}). 
 \end{listing}
 
 \begin{sloppypar}
-Treść zadania i rozwiązania trafiają do wiadomości użytkownika. Po nagłówku \texttt{PROBLEM} i pytaniu następuje część \mbox{\texttt{CURRENT SOLUTIONS FROM ALL AGENTS}} z odpowiedzią i uzasadnieniem każdego uczestnika. Model rozpoznaje własne rozwiązanie po etykiecie \texttt{Your previous solution}, a cudze po numerze, na przykład \texttt{Agent 2}. Przekazywane jest tylko krótkie uzasadnienie z pola \texttt{thought}, więc pełny tok myślenia z trybu rozumowania nie trafia do drugiego modelu. Gdy z wcześniejszej odpowiedzi nie udało się nic odczytać, zamiast rozwiązania pojawia się informacja o jego braku. Model odsyła obiekt JSON z wynikiem.
+Wiadomość użytkownika składa się z treści zadania i rozwiązań z poprzedniej rundy. Najpierw stoi nagłówek \texttt{PROBLEM} z pytaniem, a po nim sekcja z bieżącymi rozwiązaniami wszystkich uczestników. Własne rozwiązanie model rozpoznaje po etykiecie \texttt{Your previous solution}, a rozwiązanie drugiego uczestnika po znaczniku z numerem. Przekazywane jest tylko krótkie uzasadnienie z pola \texttt{thought}, więc pełny tok myślenia z trybu rozumowania nie trafia do drugiego modelu. Gdy z wcześniejszej odpowiedzi nie udało się nic odczytać, zamiast rozwiązania pojawia się informacja o jego braku. Model odsyła obiekt JSON z wynikiem.
 \end{sloppypar}
 
 \subsection{Porównywanie odpowiedzi}
