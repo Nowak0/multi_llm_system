@@ -1,7 +1,7 @@
 % !TEX root = ../main.tex
 \chapter{Wstęp i cel pracy}
 
-Aktualnie duże model językowe (ang. LLM, Large Language Model) wykorzystywane są w różnych obszarach obszarach życia. Wysokie zainteresowanie sztuczną inteligencją sprzyja rozwojowi tej dziedziny. Skutkuje to pojawianiem się nowych możliwości wykorzystania technologii przetwarzania języka naturalnego oraz zrewolucjonizowaniem sposobu, w jakim systemy informatyczne przetwarzają i analizują dane nieustrukturyzowane. 
+Aktualnie duże modele językowe (ang. LLM, Large Language Model) wykorzystywane są w różnych obszarach życia. Wysokie zainteresowanie sztuczną inteligencją sprzyja rozwojowi tej dziedziny. Skutkuje to pojawianiem się nowych możliwości wykorzystania technologii przetwarzania języka naturalnego oraz zrewolucjonizowaniem sposobu, w jakim systemy informatyczne przetwarzają i analizują dane nieustrukturyzowane. 
 
 W miarę jak rosną oczekiwania wobec systemów opartych na LLM, pojedynczy model może okazać się niewystarczający. Typowymi ograniczeniami są koszt obliczeniowy pojedynczego zapytania czy podatność na błędy wynikające z braku weryfikacji własnych odpowiedzi. Naturalną odpowiedzią na te ograniczenia jest koncepcja architektur wielomodelowych, w których kilka instancji LLM współpracuje ze sobą.
 
@@ -39,7 +39,7 @@ W wariancie z dwoma modelami współpraca zostanie ograniczona do prostego schem
 
 Wspólną przestrzenią modeli będzie zestaw ich aktualnych rozwiązań. W każdej rundzie debaty model otrzyma treść zadania oraz rozwiązania obu modeli z poprzedniej rundy, czyli własne i rozwiązanie drugiego modelu, każde z odpowiedzią końcową i uzasadnieniem. Na tej podstawie podtrzyma swoją odpowiedź albo ją zmieni. Kontekst będzie budowany od nowa w każdej rundzie, więc model zobaczy tylko ostatnie stanowiska. Oba modele będą odpowiadały w danej rundzie na podstawie tych samych danych, niezależnie od kolejności wywołań.
 
-Oba warianty otrzymają te same zadania i parametry generowania, co pozwoli porównać je bezpośrednio.
+Oba warianty otrzymają te same zadania i ten sam limit długości odpowiedzi.
 
 Interakcja z aplikacją będzie odbywała się przez graficzny interfejs użytkownika (ang. Graphical User Interface, GUI). Aplikacja będzie umożliwiać użytkownikowi uruchomienie systemu w trybie solo albo debaty, wybór modeli, które mają wziąć udział w zadaniu, a także będzie możliwe włączyć tryb thinking. Następnie będzie on mógł zadać pytanie. Podczas działania interfejs będzie pokazywał na bieżąco przebieg przetwarzania: który model aktualnie rozwiązuje zadanie, jakie odpowiedzi zwróciły poszczególne modele i czy się ze sobą zgodziły. Na końcu wyświetli ostateczny wynik. Interfejs jest prosty, bo nacisk położono na funkcjonalność i logikę działania usługi.
 

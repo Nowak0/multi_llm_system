@@ -18,7 +18,13 @@
 \newfloat{wykres}{htbp}{low}[chapter]
 \floatname{wykres}{Wykres}
 
+%% listingi kodu (środowisko „listing” z pakietu minted)
+\SetupFloatingEnvironment{listing}{name=Listing, within=chapter, listname={Spis listingów}}
+
 %% źródło bibliografii (sam biblatex konfiguruje klasa)
 \addbibresource{bibliography/references.bib}
 
 \usepackage{glossaries}
+
+%% zapas na rozciąganie spacji, żeby długie nazwy nie wystawały za margines
+\setlength{\emergencystretch}{3em}

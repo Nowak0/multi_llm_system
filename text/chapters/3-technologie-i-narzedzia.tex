@@ -9,7 +9,7 @@ Do realizacji projektu zdecydowano się na język programowania Python, który d
 
 \section{Biblioteki}
 
-W projekcie wykorzystano szereg bibliotek, które skróciły czas implementacji, ograniczając potrzebę pisania kodu od podstaw i zapewniając sprawdzone rozwiązania typowych problemów programistycznych. Obok modułów biblioteki standardowej Pythona (json, random, re, subprocess) użyto bibliotek zewnętrznych, wymienionych w pliku requirements.txt:
+W projekcie wykorzystano szereg bibliotek, które skróciły czas implementacji, ograniczając potrzebę pisania kodu od podstaw i zapewniając sprawdzone rozwiązania typowych problemów programistycznych. Obok modułów biblioteki standardowej Pythona (json, random, re, subprocess, threading, queue) użyto biblioteki Tkinter, również dołączanej do Pythona, oraz bibliotek zewnętrznych, wymienionych w pliku requirements.txt:
 
 \subsubsection{requests}
 Biblioteka do wysyłania zapytań HTTP, uznawana w ekosystemie Pythona za standardowe narzędzie do tego celu. Udostępnia prosty interfejs do wysyłania żądań oraz odbierania i przetwarzania odpowiedzi, w tym danych w formacie JSON. W projekcie służy do komunikacji z interfejsem API platformy Ollama: klasa klienta wysyła zapytanie do punktu końcowego czatu, a następnie odbiera wygenerowaną odpowiedź modelu. Obsłużono przy tym wyjątki zgłaszane przez bibliotekę, dzięki czemu problem z połączeniem nie przerywa działania całego systemu.
@@ -31,6 +31,9 @@ Kolejna biblioteka do odczytu i zapisu plików w formacie Parquet, czyli kolumno
 
 \subsubsection{sympy}
 Biblioteka do obliczeń symbolicznych, która pozwala przetwarzać wyrażenia matematyczne, przekształcać je i porównywać ze sobą. W projekcie służy do sprawdzania równoważności odpowiedzi matematycznych, ponieważ ta sama wartość może zostać zapisana na wiele sposobów, np. jako ułamek zwykły lub dziesiętny. Wykorzystano ją w module oceniającym w dwóch miejscach: przy porównywaniu odpowiedzi modelu z odpowiedzią wzorcową oraz przy ustalaniu, czy modele biorące udział w debacie doszły do zgodnego rozwiązania.
+
+\subsubsection{tkinter}
+Standardowa biblioteka Pythona do budowy graficznych interfejsów użytkownika, będąca nakładką na toolkit Tk. Udostępnia okna, widżety (przyciski, pola tekstowe, listy rozwijane) oraz pętlę zdarzeń, a moduł ttk dodaje widżety w nowoczesnym wyglądzie. W projekcie służy do zbudowania interfejsu graficznego aplikacji.
 
 \section{Wybrane modele językowe}
 
@@ -91,4 +94,4 @@ Model językowy musi w całości mieścić się w pamięci na czas generowania o
 
 Obie wartości zajętej pamięci pochodzą z polecenia \texttt{ollama ps}.
 
-Ollama domyślnie utrzymuje model w pamięci przez 5 minut od ostatniego użycia \cite{ollama_faq} i może mieć załadowanych kilka modeli jednocześnie, jeśli mieszczą się w dostępnej pamięci \cite{ollama_faq}. W systemie modele biorące udział w debacie są wywoływane kolejno, a polecenie \texttt{ollama stop} wykonywane jest po zakończeniu całego eksperymentu. Podczas debaty obu modeli możliwa jest zatem obecność obu w pamięci, a ich łączne zapotrzebowanie, równe 13,6~GB, mieści się w dostępnych 24~GB.
+Ollama domyślnie utrzymuje model w pamięci przez 5 minut od ostatniego użycia \cite{ollama_faq} i może mieć załadowanych kilka modeli jednocześnie, jeśli mieszczą się w dostępnej pamięci \cite{ollama_faq}. W systemie modele biorące udział w debacie są wywoływane kolejno, a polecenie \texttt{ollama stop} wykonywane jest po zakończeniu całego eksperymentu. Oba modele zajmują łącznie 13,6~GB z dostępnych 24~GB. Mimo to w debatach mieszanych przy przełączaniu między nimi często następowało ponowne ładowanie modelu, które wydłużało obliczenia (podsekcja~\ref{sec:koszt}).

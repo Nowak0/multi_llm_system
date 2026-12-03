@@ -4,7 +4,7 @@ import time
 import requests
 from utils import log
 
-from Agent import Agent
+from model import Model
 from prompts import (
     SOLVE, DEBATE, ANSWER_FORMAT_MATH, ANSWER_FORMAT_MCQ,
 )
@@ -67,12 +67,12 @@ def _turn_result(parsed, response, model, elapsed):
     }
 
 
-def _seed_for(base_seed, round_idx: int, agent_idx: int, n_agents: int):
-    """Deterministic per-(round, agent) seed derived from the condition's base
+def _seed_for(base_seed, round_idx: int, model_idx: int, n_models: int):
+    """Deterministic per-(round, model) seed derived from the condition's base
     seed, so a whole debate replays identically. None => let Ollama randomise."""
     if base_seed is None:
         return None
-    return base_seed + round_idx * n_agents + agent_idx
+    return base_seed + round_idx * n_models + model_idx
 
 
 def _answer_of(turn):
@@ -142,11 +142,11 @@ def _run_turn(model, system, user, schema, temperature, seed, think=None):
     if think:
         # prompts end with a "/no_think" soft switch; drop it when thinking is requested
         system = system.replace("/no_think", "").rstrip()
-    agent = Agent(model=model, role=system)
-    prompt = agent.build_chat_prompt(user)
+    llm = Model(name=model, role=system)
+    prompt = llm.build_chat_prompt(user)
 
     try:
-        response = agent.ollama_chat(
+        response = llm.ollama_chat(
             prompt=prompt, temperature=temperature, max_tokens=MAX_TOKENS,
             schema=schema, seed=seed, think=think,
         )
@@ -162,7 +162,7 @@ def run_debate(question: str, domain: str, models: list[str], rounds: int = DEFA
     """Run the full debate protocol for one question.
 
     on_event: optional callable receiving progress dicts (round_start,
-    agent_start, agent_done, consensus, final). Used by the GUI.
+    model_start, model_done, consensus, final). Used by the GUI.
     think: enable model thinking; None uses THINK_ENABLED."""
     equiv = equiv_fn(domain)
     n = len(models)
@@ -198,28 +198,28 @@ def run_debate(question: str, domain: str, models: list[str], rounds: int = DEFA
 
 
 def _run_independent_round(question, domain, models, seed, n, console, on_event=None, think=None):
-    """Round 0: every agent solves alone, with no visibility into peers."""
+    """Round 0: every model solves alone, with no visibility into peers."""
     answer_format = ANSWER_FORMATS[domain]
     solve_system = SOLVE.format(answer_format=answer_format)
 
     solutions = []
     for i, model in enumerate(models):
-        _emit(on_event, "agent_start", round=0, agent=i, model=model)
+        _emit(on_event, "model_start", round=0, model_index=i, model=model)
         sol = _run_turn(
             model, solve_system, question, SOLVE_SCHEMA,
             SOLVE_TEMPERATURE, _seed_for(seed, 0, i, n), think,
         )
         solutions.append(sol)
-        _emit(on_event, "agent_done", round=0, agent=i, model=model, failed=sol is None,
+        _emit(on_event, "model_done", round=0, model_index=i, model=model, failed=sol is None,
               answer=_answer_of(sol), thought=_thought_of(sol), agree=None,
               thinking=((sol or {}).get("response") or {}).get("thinking"),
               elapsed=((sol or {}).get("response") or {}).get("elapsed_seconds"))
-        log(console, f"[round 0] Agent {i + 1} ({model}) -> {_answer_of(sol)!r}")
+        log(console, f"[round 0] Model {i + 1} ({model}) -> {_answer_of(sol)!r}")
     return solutions
 
 
 def _run_debate_round(question, domain, models, solutions, seed, r, n, console, on_event=None, think=None):
-    """One debate round: every agent sees peers' current answers and may revise."""
+    """One debate round: every model sees peers' current answers and may revise."""
     answer_format = ANSWER_FORMATS[domain]
     debate_system = DEBATE.format(answer_format=answer_format)
 
@@ -229,19 +229,19 @@ def _run_debate_round(question, domain, models, solutions, seed, r, n, console, 
             f"PROBLEM:\n{question}\n\n"
             f"CURRENT SOLUTIONS FROM ALL AGENTS:\n{_peers_block(solutions, i)}"
         )
-        _emit(on_event, "agent_start", round=r, agent=i, model=model)
+        _emit(on_event, "model_start", round=r, model_index=i, model=model)
         sol = _run_turn(
             model, debate_system, user, DEBATE_SCHEMA,
             DEBATE_TEMPERATURE, _seed_for(seed, r, i, n), think,
         )
         new_solutions.append(sol if sol is not None else solutions[i])
         kept = new_solutions[-1]
-        _emit(on_event, "agent_done", round=r, agent=i, model=model, failed=sol is None,
+        _emit(on_event, "model_done", round=r, model_index=i, model=model, failed=sol is None,
               answer=_answer_of(kept), thought=_thought_of(kept),
               agree=((kept or {}).get("parsed") or {}).get("agree"),
               thinking=((sol or {}).get("response") or {}).get("thinking"),
               elapsed=((sol or {}).get("response") or {}).get("elapsed_seconds"))
-        log(console, f"[round {r}] Agent {i + 1} ({model}) -> {_answer_of(new_solutions[-1])!r}")
+        log(console, f"[round {r}] Model {i + 1} ({model}) -> {_answer_of(new_solutions[-1])!r}")
     return new_solutions
 
 
