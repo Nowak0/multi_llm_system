@@ -3,7 +3,7 @@
 
 Rozdział przedstawi budowę systemu, w którym lokalnie uruchomione modele LLM rozwiązują zadania z matematyki (odpowiedź otwarta) i medycyny (pytania zamknięte z odpowiedziami A--D). Najpierw zostanie omówiony podział systemu na warstwy, następnie wariant z jednym modelem, który służy jako punkt odniesienia, a na końcu wariant z dwoma modelami wymieniającymi się rozwiązaniami w kolejnych rundach debaty.
 
-\section{Podział systemu}
+\section{Podział systemu (Oliwier Komorowski)}
 
 System składa się z trzech warstw:
 
@@ -32,7 +32,7 @@ danych między warstwami.
 
 Użytkownik wpisuje pytanie w interfejsie graficznym i wybiera ustawienia. Interfejs uruchamia obliczenia w osobnym wątku, dzięki czemu okno pozostaje responsywne. Wątek wywołuje warstwę logiczną, która zarządza sesją: buduje zapytania do modelu i analizuje jego odpowiedzi. Zapytania wysyła moduł komunikacji z Ollamą, należący do warstwy logicznej. Łączy się on z lokalnie uruchomionym serwerem Ollama przez interfejs HTTP, a serwer przekazuje zapytania do modelu. Warstwa logiczna przekazuje informacje o postępie w postaci zdarzeń. Trafiają one do kolejki, którą interfejs cyklicznie odczytuje i na tej podstawie aktualizuje widok przebiegu oraz pole z ostateczną odpowiedzią.
 
-\section{Interfejs graficzny}
+\section{Interfejs graficzny (Oliwier Komorowski)}
 
 Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w skład standardowej dystrybucji Pythona. Okno aplikacji składa się z pięciu części ułożonych od góry do dołu, które widać na rysunku~\ref{rys:gui_start}. W panelu ustawień użytkownik wybiera tryb pracy (jeden model lub debata dwóch modeli), dziedzinę zadania (matematyka albo pytania medyczne z odpowiedziami A--D), modele oraz maksymalną liczbę rund debaty. Może też włączyć tryb rozumowania modelu (\textit{thinking}). Pytanie wpisuje się w osobnym polu i wysyła przyciskiem lub skrótem Ctrl+Enter. Poniżej znajduje się podgląd przebiegu, w którym każdy model ma swój kolor. Widać tam odpowiedź modelu w danej rundzie, jego krótkie uzasadnienie oraz czas odpowiedzi, a przy włączonym trybie rozumowania także tok myślenia modelu. Informacja o osiągniętym konsensusie lub jego braku pojawia się wprost w tym podglądzie. Wypełniony podgląd pokazują rysunki~\ref{rys:gui_solo}, \ref{rys:gui_debata_runda0} i~\ref{rys:gui_debata_runda1}. Ostateczna odpowiedź wyświetla się w osobnym polu na dole okna, razem z całkowitym czasem i liczbą rund. Pasek stanu pokazuje bieżącą czynność wraz z upływającym czasem.
 
@@ -45,7 +45,7 @@ Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w
 
 Obliczenia trwają od kilkunastu sekund do kilku minut, dlatego uruchamia je osobny wątek. Wątek nie wywołuje funkcji Tkinter. Zamiast tego umieszcza zdarzenia w kolejce, a interfejs odczytuje ją co 100~ms i na tej podstawie dopisuje wpisy do podglądu przebiegu. Dzięki temu okno pozostaje responsywne, a ponowne wysłanie pytania w trakcie obliczeń jest blokowane. Przed pierwszym zapytaniem aplikacja sprawdza, czy wybrane modele są dostępne w Ollamie, i w razie potrzeby pobiera je. Brak działającego serwera Ollama skutkuje komunikatem o błędzie w podglądzie i na pasku stanu. Zamknięcie okna zatrzymuje wszystkie użyte modele, co zwalnia pamięć operacyjną.
 
-\section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM}
+\section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM (Oliwier Komorowski)}
 
 Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowiedź jako wynik. To najprostsza wersja systemu i punkt odniesienia dla wariantu z debatą.
 
@@ -148,7 +148,7 @@ Rysunek~\ref{rys:gui_solo} pokazuje okno aplikacji po rozwiązaniu zadania w try
 \label{rys:gui_solo}
 \end{figure}
 
-\section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM}
+\section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM (Jakub Nowak)}
 
 Schemat debaty z podsekcji~\ref{sec:debata_teoria} realizuje funkcja \texttt{run\_debate}, która prowadzi dwa modele przez kolejne rundy. Każde wywołanie modelu wykonuje ta sama funkcja \texttt{\_run\_turn} co w trybie solo (listing~\ref{lst:kod_run_turn}), więc komunikacja z Ollamą i parsowanie odpowiedzi działają bez zmian. Nowe elementy to osobny prompt systemowy dla rund debaty oraz porównywanie odpowiedzi obu modeli. W zadaniach matematycznych system sprawdza, czy oba wyniki są matematycznie równoważne, a w medycznych, czy modele wskazały tę samą literę.
 

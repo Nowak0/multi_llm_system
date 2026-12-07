@@ -2,7 +2,7 @@
 \chapter{Badania i analiza}
 \label{chap:badania-i-analiza}
 
-\section{Wybór benchmarków oraz metryk oceny jakości odpowiedzi}
+\section{Wybór benchmarków oraz metryk oceny jakości odpowiedzi (Oliwier Komorowski)}
 
 \subsection{Benchmarki}
 \label{sec:benchmarki}
@@ -65,7 +65,7 @@ Sama dokładność nie wyjaśnia, jak debata zmienia wynik. Dlatego każde zadan
 
 Koszt mierzono na jedno zadanie: liczbą tokenów (wejściowych i wygenerowanych, zliczonych we wszystkich wywołaniach modeli) oraz średnim czasem rozwiązania. Pomiary wykonano na tym samym komputerze, co pozwala bezpośrednio porównywać wartości dla debaty z wartościami dla pojedynczego modelu (sekcja~\ref{sec:koszt}).
 
-\section{Wyniki eksperymentów głównych}
+\section{Wyniki eksperymentów głównych (Jakub Nowak)}
 
 Konfiguracje oznaczono skrótami: Q i G to pojedyncze modele \texttt{qwen3.5:9b} i \texttt{gemma4:12b} (tryb solo), a Q+Q, Q+G i G+G -- debaty odpowiednich par modeli. Każda konfiguracja rozwiązała te same 250 zadań z MATH-500 i MedMCQA, z ustalonym ziarnem generatora. Kolejne podsekcje omawiają jakość odpowiedzi, koszt obliczeniowy i niepowodzenia generacji. Warunkom, w których debata pomaga, poświęcono sekcję~\ref{sec:kiedy_debata_pomaga}, a trybowi rozumowania sekcję~\ref{sec:rozumowanie}.
 
@@ -145,7 +145,7 @@ Ucięcia łączą się z abstain. Wynika to z faktu, że ucięty model zwraca nu
 
 W zadaniach z zapętleniem (76\% uciętych) większe okno prawdopodobnie niczego by nie zmieniło, bo generowany tekst i tak nie zbliża się do odpowiedzi. W pozostałych 34 zadaniach (długi prompt i długie rozumowanie) nie wiadomo.
 
-\section{Kiedy debata pomaga}
+\section{Kiedy debata pomaga (Jakub Nowak)}
 \label{sec:kiedy_debata_pomaga}
 
 Aby ustalić, skąd w debacie biorą się zmiany wyniku, każde zadanie porównano z rundą niezależną, w której modele odpowiadają bez znajomości odpowiedzi drugiego. Tabela~\ref{tab:bilans_debaty} dzieli zadania na trzy rozłączne grupy: zgoda od razu (debata się nie odbyła), brak poprawnej odpowiedzi w rundzie niezależnej oraz poprawna odpowiedź u jednego z modeli. W drugiej grupie poprawny wynik końcowy oznacza zadanie uratowane, bo debata musiała wytworzyć odpowiedź, której nikt wcześniej nie miał. W trzeciej debata powinna zachować poprawną odpowiedź, a niepoprawny wynik końcowy oznacza zadanie utracone.
@@ -160,7 +160,7 @@ Para mieszana wchodzi w debatę częściej, bo jej modele rzadziej zgadzają si�
 
 Abstain dotyczy zadań trudnych także dla pojedynczego modelu. Odpowiedni model solo (Q dla Q+Q, G dla G+G, a dla Q+G lepszy z dwóch w danym zbiorze) rozwiązał poprawnie tylko 5 z 35 takich zadań w matematyce i 5 z 18 w medycynie.
 
-\section{Tryb rozumowania}
+\section{Tryb rozumowania (Jakub Nowak)}
 \label{sec:rozumowanie}
 
 Poza eksperymentami głównymi przeprowadzono dodatkowe badanie o charakterze eksploracyjnym. Sprawdzono w nim, czy wyniki poprawia włączenie trybu reasoning, w którym model przed odpowiedzią generuje osobną fazę rozumowania. Próba jest mała, więc wyniki należy traktować jako wstępne. Tabela~\ref{tab:pilotaz_rozumowanie} zestawia wyniki dla niewielkiego podzbioru zadań z badania głównego. W matematyce są to 10 pierwszych zadań w każdej konfiguracji, a w medycynie 49 zadań z końca zbioru (od 201. do 249.), te same dla obu modeli.
