@@ -3,7 +3,7 @@
 
 Niniejszy rozdział wprowadza w dziedzinę, w której osadzona jest praca. Najpierw przedstawia generatywną sztuczną inteligencję: jej definicję, zasadę działania, zastosowania oraz ograniczenia. Następnie omawia duże modele językowe, czyli klasę modeli generatywnych, na której opiera się system MLLMS. Wprowadzone pojęcia są podstawą dla kolejnych rozdziałów, które opisują technologie, projekt systemu i wyniki badań.
 
-\section{Generatywna sztuczna inteligencja}
+\section{Generatywna sztuczna inteligencja (Jakub Nowak)}
 
 \subsection{Definicja i miejsce generatywnej sztucznej inteligencji}
 
@@ -38,7 +38,7 @@ Kolejnym ograniczeniem jest wrażliwość na sformułowanie polecenia. Słaby pr
 
 Ograniczenia te, w szczególności ograniczona samoweryfikacja, stanowią punkt wyjścia dla koncepcji współpracy wielu modeli, opisanej w kolejnych rozdziałach.
 
-\section{Duże modele językowe}
+\section{Duże modele językowe (Oliwier Komorowski)}
 \label{sec:llm}
 
 \subsection{Definicja i architektura}
@@ -89,7 +89,7 @@ Mimo imponujących możliwości duże modele językowe mają ograniczenia. Najcz
 Ryzyko rośnie w systemach złożonych z kilku współpracujących modeli lub agentów. Halucynacja jednego z nich może wywołać efekt kaskadowy: kolejne elementy systemu przyjmują błędny wynik jako pewnik i budują na nim dalsze rozumowanie, przez co błąd się powiela i wzmacnia \cite{llm_hallucination_survey}. Im dłuższy łańcuch przetwarzania, tym trudniej wskazać, w którym miejscu pojawił się pierwotny fałsz.
 
 
-\section{Mechanizmy współpracy}
+\section{Mechanizmy współpracy (Oliwier Komorowski)}
 
 Ograniczenia opisane w poprzednich sekcjach, przede wszystkim halucynacje i brak samoweryfikacji, skłoniły badaczy do łączenia kilku wywołań modeli językowych w jeden system. Zamiast polegać na pojedynczej odpowiedzi, taki system zbiera kilka odpowiedzi, a następnie je porównuje, ocenia albo uzgadnia. Uczestnikami mogą być kolejne wywołania tego samego modelu albo różne modele. Każde dodatkowe wywołanie zwiększa koszt obliczeniowy, więc poszczególne mechanizmy różnią się skutecznością i ceną.
 

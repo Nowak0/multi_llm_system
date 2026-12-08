@@ -15,7 +15,6 @@
 \RequirePackage{polyglossia}
 \setdefaultlanguage[vlna=true]{polish}
 \setotherlanguage{english}
-\RequirePackage[newfloat]{minted}
 \RequirePackage{csquotes}
 \defaultfontfeatures{Ligatures=TeX, Scale=MatchLowercase}
 
@@ -159,20 +158,62 @@
 
 %% -------------------- Kod źródłowy (listings) ---------------
 \RequirePackage{xcolor}
+\RequirePackage{listings}
+\RequirePackage{newfloat}
+%% środowisko pływające „listing” (podpis, numeracja i spis listingów)
+\DeclareFloatingEnvironment[fileext=lol]{listing}
 %% czcionka szukana po nazwie pliku (z dystrybucji TeX), nie po nazwie systemowej —
 %% działa w MiKTeX/TeX Live bez instalowania czcionki w systemie
+%% TeXReset: cudzysłowy i myślniki w kodzie zostają znakami ASCII
 \setmonofont{DejaVuSansMono.ttf}[
+  Ligatures=TeXReset,
   Scale=MatchLowercase,
   BoldFont       = DejaVuSansMono-Bold.ttf,
   ItalicFont     = DejaVuSansMono-Oblique.ttf,
   BoldItalicFont = DejaVuSansMono-BoldOblique.ttf
 ]
-\setminted{
+\definecolor{codekeyword}{HTML}{0000FF}
+\definecolor{codecontrol}{HTML}{AF00DB}
+\definecolor{codestring}{HTML}{A31515}
+\definecolor{codecomment}{HTML}{008000}
+\definecolor{codenumber}{HTML}{237893}
+\lstdefinestyle{kod}{
+    basicstyle=\ttfamily\scriptsize\linespread{1}\selectfont,
     frame=single,
-    fontsize=\small,
-    breaklines=true,
     numbers=left,
-    numbersep=5pt
+    numberstyle=\ttfamily\tiny\color{codenumber},
+    numbersep=6pt,
+    xleftmargin=27.4pt,
+    framexleftmargin=24pt,
+    xrightmargin=3.4pt,
+    rulecolor=\color{black},
+    breaklines=true,
+    breakatwhitespace=true,
+    breakindent=2em,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    stringstyle=\color{codestring},
+    commentstyle=\color{codecomment},
+    keywordstyle=\color{codekeyword},
+    keywordstyle=[2]\color{codecontrol},
+    aboveskip=6pt,
+    belowskip=0pt
+}
+\lstdefinestyle{python}{
+    style=kod,
+    language=Python,
+    %% napisy wielowierszowe w potrójnych cudzysłowach (prompty, docstringi)
+    deletecomment=[s]{"""}{"""},
+    morestring=[s]{"""}{"""},
+    deletekeywords={if,else,for,while,return,try,except,as,print,with},
+    morekeywords={None,True,False},
+    morekeywords=[2]{if,else,for,while,return,try,except,as}
+}
+\lstdefinestyle{json}{
+    style=kod,
+    morestring=[b]"
 }
 
 %% -------------------- Makra ------------------------------

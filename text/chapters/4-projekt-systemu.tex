@@ -3,7 +3,7 @@
 
 Rozdział przedstawi budowę systemu, w którym lokalnie uruchomione modele LLM rozwiązują zadania z matematyki (odpowiedź otwarta) i medycyny (pytania zamknięte z odpowiedziami A--D). Najpierw zostanie omówiony podział systemu na warstwy, następnie wariant z jednym modelem, który służy jako punkt odniesienia, a na końcu wariant z dwoma modelami wymieniającymi się rozwiązaniami w kolejnych rundach debaty.
 
-\section{Podział systemu}
+\section{Podział systemu (Oliwier Komorowski)}
 
 System składa się z trzech warstw:
 
@@ -32,7 +32,7 @@ danych między warstwami.
 
 Użytkownik wpisuje pytanie w interfejsie graficznym i wybiera ustawienia. Interfejs uruchamia obliczenia w osobnym wątku, dzięki czemu okno pozostaje responsywne. Wątek wywołuje warstwę logiczną, która zarządza sesją: buduje zapytania do modelu i analizuje jego odpowiedzi. Zapytania wysyła moduł komunikacji z Ollamą, należący do warstwy logicznej. Łączy się on z lokalnie uruchomionym serwerem Ollama przez interfejs HTTP, a serwer przekazuje zapytania do modelu. Warstwa logiczna przekazuje informacje o postępie w postaci zdarzeń. Trafiają one do kolejki, którą interfejs cyklicznie odczytuje i na tej podstawie aktualizuje widok przebiegu oraz pole z ostateczną odpowiedzią.
 
-\section{Interfejs graficzny}
+\section{Interfejs graficzny (Oliwier Komorowski)}
 
 Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w skład standardowej dystrybucji Pythona. Okno aplikacji składa się z pięciu części ułożonych od góry do dołu, które widać na rysunku~\ref{rys:gui_start}. W panelu ustawień użytkownik wybiera tryb pracy (jeden model lub debata dwóch modeli), dziedzinę zadania (matematyka albo pytania medyczne z odpowiedziami A--D), modele oraz maksymalną liczbę rund debaty. Może też włączyć tryb rozumowania modelu (\textit{thinking}). Pytanie wpisuje się w osobnym polu i wysyła przyciskiem lub skrótem Ctrl+Enter. Poniżej znajduje się podgląd przebiegu, w którym każdy model ma swój kolor. Widać tam odpowiedź modelu w danej rundzie, jego krótkie uzasadnienie oraz czas odpowiedzi, a przy włączonym trybie rozumowania także tok myślenia modelu. Informacja o osiągniętym konsensusie lub jego braku pojawia się wprost w tym podglądzie. Wypełniony podgląd pokazują rysunki~\ref{rys:gui_solo}, \ref{rys:gui_debata_runda0} i~\ref{rys:gui_debata_runda1}. Ostateczna odpowiedź wyświetla się w osobnym polu na dole okna, razem z całkowitym czasem i liczbą rund. Pasek stanu pokazuje bieżącą czynność wraz z upływającym czasem.
 
@@ -45,7 +45,7 @@ Interfejs graficzny został zaimplementowany w bibliotece Tkinter, wchodzącej w
 
 Obliczenia trwają od kilkunastu sekund do kilku minut, dlatego uruchamia je osobny wątek. Wątek nie wywołuje funkcji Tkinter. Zamiast tego umieszcza zdarzenia w kolejce, a interfejs odczytuje ją co 100~ms i na tej podstawie dopisuje wpisy do podglądu przebiegu. Dzięki temu okno pozostaje responsywne, a ponowne wysłanie pytania w trakcie obliczeń jest blokowane. Przed pierwszym zapytaniem aplikacja sprawdza, czy wybrane modele są dostępne w Ollamie, i w razie potrzeby pobiera je. Brak działającego serwera Ollama skutkuje komunikatem o błędzie w podglądzie i na pasku stanu. Zamknięcie okna zatrzymuje wszystkie użyte modele, co zwalnia pamięć operacyjną.
 
-\section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM}
+\section{Implementacja systemu przetwarzania z wykorzystaniem pojedynczego modelu LLM (Oliwier Komorowski)}
 
 Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowiedź jako wynik. To najprostsza wersja systemu i punkt odniesienia dla wariantu z debatą.
 
@@ -54,8 +54,63 @@ Wariant jednomodelowy kieruje pytanie do jednego modelu i przyjmuje jego odpowie
 Za komunikację z modelem odpowiada klasa \texttt{Model}. Przechowuje nazwę modelu oraz prompt systemowy, a jej metoda \texttt{ollama\_chat} wysyła zapytanie do lokalnego serwera Ollama (punkt końcowy \texttt{/api/chat}, port 11434) i czeka na pełną odpowiedź, bez strumieniowania. Klasa nie pamięta historii rozmowy. Każde zapytanie składa się z dwóch wiadomości, promptu systemowego i pytania użytkownika, dlatego obiekt jest tworzony od nowa przy każdym wywołaniu. Listing~\ref{lst:kod_model} przedstawia kod tej klasy.
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-model.png}
+\begin{lstlisting}[style=python, firstnumber=34]
+class Model():
+    def __init__(self, name, role):
+        self.name = name
+        self.role = role
+
+    def build_chat_prompt(self, user_input):
+        """Build a chat prompt"""
+        return [
+            {"role": "system", "content": self.role},
+            {"role": "user", "content": user_input}
+        ]
+
+    def ollama_chat(self, prompt: list[dict], temperature: float = 0.7, max_tokens: int = 2000, schema: dict = None,
+                     seed: int = None, think: bool = False):
+        """Get a response from Ollama /api/chat. Returns the full response
+        envelope plus content and wall-clock timing."""
+        options = {
+            "temperature": temperature,
+            "num_predict": max_tokens
+        }
+        if seed is not None:
+            options["seed"] = seed
+
+        package = {
+            "model": self.name,
+            "messages": prompt,
+            "options": options,
+            "stream": False,
+            "format": schema if schema is not None else "json",
+            "think": think
+        }
+
+        start = time.perf_counter()
+        response = requests.post(OLLAMA_CHAT_URL, json=package, timeout=OLLAMA_TIMEOUT)
+        elapsed = time.perf_counter() - start
+        response.raise_for_status()
+        body = response.json()
+        message = body.get("message", {}) or {}
+
+        return {
+            "content": message.get("content", "") or "",
+            "thinking": message.get("thinking"),
+            "tool_calls": message.get("tool_calls"),
+            "model": body.get("model"),
+            "created_at": body.get("created_at"),
+            "done": body.get("done"),
+            "done_reason": body.get("done_reason"),
+            "total_duration": body.get("total_duration"),
+            "load_duration": body.get("load_duration"),
+            "prompt_eval_count": body.get("prompt_eval_count"),
+            "prompt_eval_duration": body.get("prompt_eval_duration"),
+            "eval_count": body.get("eval_count"),
+            "eval_duration": body.get("eval_duration"),
+            "elapsed_seconds": elapsed,
+        }
+\end{lstlisting}
 \caption{Klasa \texttt{Model} odpowiedzialna za komunikację z Ollamą}
 \label{lst:kod_model}
 \end{listing}
@@ -71,8 +126,23 @@ Metoda zwraca nie tylko treść odpowiedzi, lecz także tok myślenia (jeśli mo
 Prompt systemowy składa się z roli, reguł i opisu formatu odpowiedzi (listing~\ref{lst:kod_prompt_solo}). Pytanie trafia do modelu jako wiadomość użytkownika, bez żadnych dodatków. Fragment \texttt{\{answer\_format\}} jest podstawiany zależnie od dziedziny zadania. Podwójne nawiasy klamrowe wokół schematu JSON wynikają z formatowania napisu w Pythonie, a do modelu trafiają pojedyncze. Ostatnia linia, \texttt{/no\_think}, wyłącza tryb rozumowania w modelach, które go obsługują. Gdy użytkownik włączy tryb rozumowania, funkcja wywołująca model usuwa ją z promptu (listing~\ref{lst:kod_run_turn}).
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-prompt-solo.png}
+\begin{lstlisting}[style=python, firstnumber=108]
+SOLVE = """You are one of several equal problem-solving agents. Right now you are working ALONE:
+solve the problem yourself from scratch. You cannot see anyone else's work and no one can see yours.
+
+RULES:
+- Reason through the problem carefully and reach a single, concrete answer.
+- Do NOT hedge with multiple answers. Commit to exactly one.
+- {answer_format}
+- If, after honest effort, you cannot determine an answer, output "#no_solution" as the final_answer.
+
+Reply with valid JSON only, using exactly this structure:
+{{
+    "thought": "A short (2-4 sentence) summary of how you reached the answer.",
+    "final_answer": "Your single final answer, formatted as instructed above."
+}}
+/no_think"""
+\end{lstlisting}
 \caption{Prompt systemowy dla pojedynczego modelu}
 \label{lst:kod_prompt_solo}
 \end{listing}
@@ -88,8 +158,12 @@ Model odpowiada obiektem JSON z dwoma polami. Pole \texttt{thought} zawiera kró
 Jeśli model nie potrafi wskazać odpowiedzi, wpisuje w to pole wartość \texttt{\#no\_solution}. Listing~\ref{lst:odpowiedz_modelu} pokazuje przykładową odpowiedź na zadanie z przeliczeniem punktu $(0, 3)$ ze współrzędnych prostokątnych na biegunowe.
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-odpowiedz.png}
+\begin{lstlisting}[style=json]
+{
+    "thought": "Here r = sqrt(0^2 + 3^2) = 3, and the point lies on the positive y-axis, so theta = pi/2.",
+    "final_answer": "(3, pi/2)"
+}
+\end{lstlisting}
 \caption{Przykładowa odpowiedź modelu w formacie JSON (uzasadnienie skrócone)}
 \label{lst:odpowiedz_modelu}
 \end{listing}
@@ -115,15 +189,55 @@ Odpowiedź modelu nie zawsze ma postać, jakiej oczekuje system. Przetwarzanie s
 Porównywanie i normalizację odpowiedzi opisuje podsekcja~\ref{sec:porownywanie}.
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-parsowanie.png}
+\begin{lstlisting}[style=python, firstnumber=40]
+def _extract_json(raw: str):
+    text = (raw or "").strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\n?", "", text)
+        text = re.sub(r"```$", "", text).strip()
+    try:
+        json.loads(text)
+        return text
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+        return match.group(0) if match else text
+
+
+def _parse(raw: str):
+    try:
+        return json.loads(_extract_json(raw))
+    except json.JSONDecodeError:
+        return None
+\end{lstlisting}
 \caption{Wyodrębnianie i parsowanie odpowiedzi modelu}
 \label{lst:kod_parsowanie}
 \end{listing}
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-run-turn.png}
+\begin{lstlisting}[style=python, firstnumber=137]
+def _run_turn(model, system, user, schema, temperature, seed, think=None):
+    """One model call -> turn result dict, or None.
+    think=None falls back to the module-wide THINK_ENABLED setting."""
+    if think is None:
+        think = THINK_ENABLED
+    if think:
+        # prompts end with a "/no_think" soft switch; drop it when thinking is requested
+        system = system.replace("/no_think", "").rstrip()
+    llm = Model(name=model, role=system)
+    prompt = llm.build_chat_prompt(user)
+
+    try:
+        response = llm.ollama_chat(
+            prompt=prompt, temperature=temperature, max_tokens=MAX_TOKENS,
+            schema=schema, seed=seed, think=think,
+        )
+    except requests.exceptions.RequestException as e:
+        print(f"Ollama request failed for {model}: {e}")
+        return None
+    parsed = _parse(response["content"])
+    return _turn_result(parsed, response, model, response.get("wall_time_seconds"))
+\end{lstlisting}
 \caption{Funkcja wykonująca jedno wywołanie modelu wraz z obsługą błędu zapytania}
 \label{lst:kod_run_turn}
 \end{listing}
@@ -148,7 +262,7 @@ Rysunek~\ref{rys:gui_solo} pokazuje okno aplikacji po rozwiązaniu zadania w try
 \label{rys:gui_solo}
 \end{figure}
 
-\section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM}
+\section{Rozszerzenie systemu do wariantu z dwoma współpracującymi modelami LLM (Jakub Nowak)}
 
 Schemat debaty z podsekcji~\ref{sec:debata_teoria} realizuje funkcja \texttt{run\_debate}, która prowadzi dwa modele przez kolejne rundy. Każde wywołanie modelu wykonuje ta sama funkcja \texttt{\_run\_turn} co w trybie solo (listing~\ref{lst:kod_run_turn}), więc komunikacja z Ollamą i parsowanie odpowiedzi działają bez zmian. Nowe elementy to osobny prompt systemowy dla rund debaty oraz porównywanie odpowiedzi obu modeli. W zadaniach matematycznych system sprawdza, czy oba wyniki są matematycznie równoważne, a w medycznych, czy modele wskazały tę samą literę.
 
@@ -176,8 +290,28 @@ Modele generują odpowiedzi z udziałem losowości, więc dwa uruchomienia tej s
 Runda debaty ma własny prompt systemowy (listing~\ref{lst:kod_prompt_debata}). Prompt opisuje, że każdy uczestnik rozwiązuje to samo zadanie co pozostali i ma krytycznie porównać ich rozumowanie ze swoim. Reguły mają ograniczyć bezrefleksyjne przytakiwanie. Jeśli cudze rozumowanie ujawnia błąd, model powinien poprawić odpowiedź. Jeśli jest pewien, że druga strona się myli to ma pozostać przy swoim i wskazać usterkę. Prompt wprost zaznacza, że zgoda ma wartość tylko wtedy, gdy odpowiedź jest poprawna. Format odpowiedzi końcowej i wartość \texttt{\#no\_solution} działają tak samo jak w solo.
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-prompt-debata.png}
+\begin{lstlisting}[style=python, firstnumber=125]
+DEBATE = """You are one of several equal problem-solving agents collaborating on the SAME problem.
+Below are the current solutions from you and your peers, each with its reasoning. Your job is to
+critically compare them against your own reasoning, find mistakes (in yours or theirs), and produce
+your best current answer.
+
+RULES:
+- Do NOT defer to the others just because they agree. Independently verify the reasoning.
+- If a peer's reasoning is sound and reveals an error in yours, revise your answer.
+- If you are confident the peers are wrong, keep your answer and explain the flaw you found.
+- Aim for a correct, well-justified answer - agreement is only valuable if it is correct.
+- {answer_format}
+- If you genuinely cannot determine an answer, output "#no_solution" as the final_answer.
+
+Reply with valid JSON only, using exactly this structure:
+{{
+    "thought": "A short (2-4 sentence) summary: what you checked and why you kept or changed your answer.",
+    "agree": "The final_answer you believe is correct after reviewing all solutions (may equal a peer's or your own).",
+    "final_answer": "Your single final answer, formatted as instructed above."
+}}
+/no_think"""
+\end{lstlisting}
 \caption{Prompt systemowy rundy debaty}
 \label{lst:kod_prompt_debata}
 \end{listing}
@@ -192,8 +326,20 @@ Wiadomość użytkownika składa się z treści zadania i rozwiązań z poprzedn
 O zgodzie decyduje funkcja \texttt{\_consensus} (listing~\ref{lst:kod_konsensus}). Zwraca uzgodnioną odpowiedź tylko wtedy, gdy każdy model podał konkretny wynik i są one sobie równe. Pusta odpowiedź albo \texttt{\#no\_solution} zawsze wyklucza konsensus.
 
 \begin{listing}[H]
-\centering
-\includegraphics[width=\textwidth]{listings/kod-konsensus.png}
+\begin{lstlisting}[style=python, firstnumber=98]
+def _is_answered(ans) -> bool:
+    return ans is not None and ans != "" and ans.lower() != NO_SOLUTION.lower()
+
+
+def _consensus(answers, equiv):
+    real = [a for a in answers if _is_answered(a)]
+    if len(real) != len(answers) or not real:
+        return None
+    first = real[0]
+    if all(equiv(first, a) for a in real[1:]):
+        return first
+    return None
+\end{lstlisting}
 \caption{Funkcja sprawdzająca konsensus}
 \label{lst:kod_konsensus}
 \end{listing}
