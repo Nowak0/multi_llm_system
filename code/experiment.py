@@ -1,5 +1,4 @@
 import json
-import math
 import os
 import time
 from datetime import datetime, timezone
@@ -137,52 +136,6 @@ def coverage_and_answered_acc(rows) -> tuple[float, float]:
     return coverage, acc_answered
 
 
-def mcnemar(rows_a, rows_b) -> dict:
-    """Exact McNemar test on the paired correct/incorrect outcomes, matched by task_id."""
-    by_id_b = {r["task_id"]: r for r in rows_b}
-    first_ok_sec_wrong = first_wrong_sec_ok = 0
-    for ra in rows_a:
-        rb = by_id_b.get(ra["task_id"])
-        if rb is None:
-            continue
-        a_ok = ra["correct"] is True
-        b_ok = rb["correct"] is True
-        if a_ok and not b_ok:
-            first_ok_sec_wrong += 1
-        elif b_ok and not a_ok:
-            first_wrong_sec_ok += 1
-    n = first_ok_sec_wrong + first_wrong_sec_ok
-    if n == 0:
-        p = 1.0
-    else:
-        k = min(first_ok_sec_wrong, first_wrong_sec_ok)
-        tail = sum(math.comb(n, i) for i in range(k + 1)) * (0.5 ** n)
-        p = min(1.0, 2 * tail)
-    return {"first_ok_sec_wrong": first_ok_sec_wrong, "first_wrong_sec_ok": first_wrong_sec_ok, "discordant": n, "p_value": p}
-
-
-def report(domain: str, condition_rows: dict):
-    """Print the results table and paired tests"""
-    print(f"\n{'=' * 60}\nDOMAIN: {domain}\n{'=' * 60}")
-    print(f"{'condition':<40}{'n':>6}{'acc':>8}{'coverage':>11}{'acc|answered':>15}")
-    for label, rows in condition_rows.items():
-        _, n, acc = accuracy(rows)
-        cov, acc_ans = coverage_and_answered_acc(rows)
-        print(f"{label:<40}{n:>6}{acc:>8.3f}{cov:>11.3f}{acc_ans:>15.3f}")
-
-    debate_labels = [label for label in condition_rows if label.startswith("debate_")]
-    if debate_labels:
-        print("\nDebate vs baseline (b=debate-only-right, c=baseline-only-right)")
-        for debate_label in debate_labels:
-            for label, rows in condition_rows.items():
-                if label == debate_label:
-                    continue
-                m = mcnemar(condition_rows[debate_label], rows)
-                print(f"  {debate_label} vs {label:<25} first_ok_sec_wrong={m['first_ok_sec_wrong']:<4} "
-                      f"first_wrong_sec_ok={m['first_wrong_sec_ok']:<4} "
-                      f"discordant={m['discordant']:<4} p={m['p_value']:.4f}")
-
-
 def run_all(domains: list[str] = DOMAINS, limit: int = LIMIT, solo_models: list[str] = SOLO_MODELS,
            debate_models: list[str] = DEBATE_MODELS, rounds: int = ROUNDS) -> dict:
     """Every condition on the same dataset records and same task order per domain,
@@ -217,9 +170,7 @@ def run_all(domains: list[str] = DOMAINS, limit: int = LIMIT, solo_models: list[
 
 
 def main():
-    results = run_all()
-    for domain, condition_rows in results.items():
-        report(domain, condition_rows)
+    run_all()
 
 
 if __name__ == "__main__":

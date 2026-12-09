@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Merges all *.jsonl result files (solo / debate) and compares accuracy
 for every combination of (dataset x model setup).
@@ -75,9 +74,9 @@ def classify(rec: dict) -> str:
 
 
 def model_combo(rec: dict) -> str:
-    if rec.get("models"):                      # debate
+    if rec.get("models"):
         return " + ".join(rec["models"])
-    return rec.get("model") or "?"             # solo
+    return rec.get("model") or "?"
 
 
 def load_all(directory: Path) -> pd.DataFrame:
@@ -189,7 +188,6 @@ def main():
         print(f"\n### {dataset}")
         print(g.drop(columns="dataset").to_string(index=False))
 
-    # Matrix: correct_%, rows = setup, columns = dataset (+ pooled column)
     summary["setup"] = summary["condition"] + ": " + summary["models"]
     pivot = summary.pivot(index="setup", columns="dataset", values="correct_%")
 

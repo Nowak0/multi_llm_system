@@ -45,7 +45,6 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.after(POLL_MS, self._poll_events)
 
-    # ------------------------------------------------------------------ layout
     def _init_style(self):
         style = ttk.Style(self)
         if "clam" in style.theme_names():
@@ -95,13 +94,11 @@ class App(tk.Tk):
         ttk.Checkbutton(row, text="Thinking (rozumowanie modelu)", variable=self.think,
                         style="Card.TCheckbutton").pack(side="left", padx=(30, 0))
 
-        # Solo options
         self.solo_frame = ttk.Frame(card, style="Card.TFrame")
         ttk.Label(self.solo_frame, text="Model:", style="Card.TLabel").pack(side="left")
         ttk.Combobox(self.solo_frame, textvariable=self.solo_model, values=AVAILABLE_MODELS,
                      state="readonly", width=20).pack(side="left", padx=(6, 0))
 
-        # Debate options
         self.debate_frame = ttk.Frame(card, style="Card.TFrame")
         for label, var in (("Model 1:", self.model_a), ("Model 2:", self.model_b)):
             ttk.Label(self.debate_frame, text=label, style="Card.TLabel").pack(side="left")
@@ -165,7 +162,6 @@ class App(tk.Tk):
         self.status = tk.StringVar(value="Gotowy")
         ttk.Label(bar, textvariable=self.status, style="Muted.TLabel").pack(side="left")
 
-    # ----------------------------------------------------------------- helpers
     def _on_mode_change(self):
         self.solo_frame.pack_forget()
         self.debate_frame.pack_forget()
@@ -195,7 +191,6 @@ class App(tk.Tk):
             self.progress.stop()
             self.busy_since = None
 
-    # --------------------------------------------------------------- run logic
     def _start(self):
         if self.worker and self.worker.is_alive():
             return
