@@ -130,17 +130,16 @@ def _emit(on_event, kind: str, **data):
         return
     try:
         on_event({"type": kind, **data})
-    except Exception as e:  # an observer must never break the protocol
+    except Exception as e:
         print(f"on_event callback failed: {e}")
 
 
 def _run_turn(model, system, user, schema, temperature, seed, think=None):
     """One model call -> turn result dict, or None.
-    think=None falls back to the module-wide THINK_ENABLED setting."""
+    think=None falls back to the THINK_ENABLED setting."""
     if think is None:
         think = THINK_ENABLED
     if think:
-        # prompts end with a "/no_think" soft switch; drop it when thinking is requested
         system = system.replace("/no_think", "").rstrip()
     llm = Model(name=model, role=system)
     prompt = llm.build_chat_prompt(user)
@@ -263,7 +262,7 @@ def _make_result(answer, abstained, rounds, trace, elapsed):
 
 
 def _snapshot(round_idx, models, solutions):
-    """Full, serialisable record of a round for the trace/JSONL log."""
+    """Full, serialisable record of a round for the JSONL log."""
     return {
         "round": round_idx,
         "solutions": [

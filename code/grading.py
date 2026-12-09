@@ -2,9 +2,9 @@
 
 Two jobs live here:
 
-1. GRADING a prediction against the gold answer (`is_correct`) - used to score
+1. GRADING a prediction against the gold answer (is_correct) - used to score
    every condition.
-2. EQUIVALENCE between two predictions (`equiv_fn`) - used by the debate loop to
+2. EQUIVALENCE between two predictions (equiv_fn) - used by the debate loop to
    decide whether the models have reached consensus.
 """
 
@@ -28,10 +28,6 @@ def _is_blank(value) -> bool:
     text = str(value).strip()
     return text == "" or text.lower() == NO_SOLUTION.lower()
 
-
-#
-# Math: Hendrycks MATH `is_equiv` string normalisation
-#
 
 def _fix_fracs(string: str) -> str:
     substrs = string.split("\\frac")
@@ -70,7 +66,6 @@ def _fix_a_slash_b(string: str) -> str:
 
 
 def _remove_right_units(string: str) -> str:
-    # "\\text{ ...}" trailing units, keep only the part before it
     if "\\text{ " in string:
         splits = string.split("\\text{ ")
         return splits[0]
@@ -121,11 +116,6 @@ def _hendrycks_equiv(a: str, b: str) -> bool:
         return a == b
 
 
-#
-# Math: sympy symbolic/numeric fallback (catches things string-equality misses,
-# e.g. 0.5 == 1/2 written differently, 6*sqrt(2) == 6\sqrt2)
-#
-
 def _latex_to_expr(s: str) -> str:
     """Turn a light-LaTeX / plain math answer into a sympy-parseable string."""
     s = s.strip().strip("$")
@@ -133,7 +123,6 @@ def _latex_to_expr(s: str) -> str:
     s = s.replace("\\cdot", "*").replace("\\times", "*")
     s = s.replace("\\pi", "pi")
     s = s.replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac")
-    # \frac{a}{b} -> ((a)/(b)); repeat to catch simple nesting
     for _ in range(3):
         s = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"((\1)/(\2))", s)
     s = re.sub(r"\\sqrt\{([^{}]*)\}", r"sqrt(\1)", s)
@@ -194,9 +183,6 @@ def grade_math(pred, gold) -> bool:
     return math_equiv(pred, gold)
 
 
-# ===========================================================================
-# Multiple choice (medical)
-# ===========================================================================
 _LETTER_PATTERNS = [
     re.compile(r"\b(?:answer|option|choice)\b[^A-Za-z]{0,6}\(?([A-Ea-e])\)?"),
     re.compile(r"[\(\[]\s*([A-Ea-e])\s*[\)\]]"),
@@ -229,9 +215,6 @@ def grade_mcq(pred, gold) -> bool:
     return extracted_pred is not None and extracted_gold is not None and extracted_pred == extracted_gold
 
 
-# ===========================================================================
-# Unified entry points
-# ===========================================================================
 def is_correct(pred, gold, domain: str) -> bool:
     """Single grading entry point. domain in {"math", "medical"}."""
     if domain == "math":
